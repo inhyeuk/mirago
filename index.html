@@ -1069,7 +1069,7 @@ function epRow(w, e, cur) {
 
 /* ================= 플레이어 ================= */
 let fsT = null, fsNextOff = false;
-let ytReady = null, player = null, playing = null, counted = null, tick = null, wakeLock = null, sleepT = null, sleepEnd = 0, sleepMode = '', nextT = null;
+let ytReady = null, player = null, playing = null, counted = null, finished = null, tick = null, wakeLock = null, sleepT = null, sleepEnd = 0, sleepMode = '', nextT = null;
 function loadYT() {
   if (ytReady) return ytReady;
   ytReady = new Promise((res, rej) => {
@@ -1159,10 +1159,11 @@ function viewPlay(id) {
       events:{
         onReady:() => { try { player.setPlaybackRate(U.prefs.speed); } catch (er) {} clearInterval(fsT); if (next) fsT = setInterval(() => checkFsNext(next), 1000); },
         onStateChange:ev => {
-          if (ev.data === YT.PlayerState.PLAYING) { clearInterval(tick); tick = setInterval(saveCur, 5000); if (counted !== id) { counted = id; STAT.play(); } }
+          if (ev.data === YT.PlayerState.PLAYING) { clearInterval(tick); tick = setInterval(saveCur, 5000); if (counted !== id) { counted = id; STAT.play(w.key); } }
           if (ev.data === YT.PlayerState.PAUSED) saveCur();
           if (ev.data === YT.PlayerState.ENDED) {
             const d = player.getDuration(); U.prog[id] = { t:d, d, at:Date.now() }; saveProg(); updateBell();
+            if (finished !== id) { finished = id; STAT.done(w.key); }
             if (sleepMode === 'end') { setSleep(''); toast('수면 타이머: 재생을 멈췄습니다.'); return; }
             if (next && U.prefs.autonext) countdown(next);
             if (next) checkFsNext(next, true);
@@ -1594,13 +1595,34 @@ const STAT = {
     LS.set('mg_stat', { day:d, plays:0, seen:1 });
     this.send(f);
   },
-  play() {
+  play(key) {
     if (!this.on()) return;
     const d = this.day(), st = LS.get('mg_stat', {});
-    if (st.day !== d) { this.visit(); return this.play(); }
+    if (st.day !== d) { this.visit(); return this.play(key); }
     if ((st.plays || 0) >= 100) return;
     st.plays = (st.plays || 0) + 1; LS.set('mg_stat', st);
     const k = this.kind(); this.send(['plays', 'plays_' + k]);
+    this.work(key, 'n');
+  },
+  /* 작품별 재생 합계 (2026-12-02): wplay/{YYYY-MM}_{작품키 해시} 에 n(재생 시작)·f(끝까지 봄) +1. 공개 작품 키와 숫자뿐.
+     장르·작품 '비율' 통계용 — 같은 기기 하루 100회 상한은 play() 와 같이 따른다. */
+  async work(key, field) {
+    if (!this.on() || !key || !window.crypto?.subtle) return;
+    try {
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+      const h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 24);
+      const doc = 'projects/mirago-app/databases/(default)/documents/wplay/' + this.day().slice(0, 7) + '_' + h;
+      fetch(this.url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ writes:[{ update:{ name:doc, fields:{ k:{ stringValue:String(key).slice(0, 300) } } }, updateMask:{ fieldPaths:['k'] },
+          updateTransforms:[{ fieldPath:field, increment:{ integerValue:'1' } }] }] }) }).catch(() => {});
+    } catch (e) {}
+  },
+  done(key) {
+    if (!this.on()) return;
+    const st = LS.get('mg_stat', {});
+    if (st.day !== this.day() || (st.fins || 0) >= 100) return;
+    st.fins = (st.fins || 0) + 1; LS.set('mg_stat', st);
+    this.work(key, 'f');
   },
 };
 
