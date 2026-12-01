@@ -97,7 +97,7 @@ jobs:
           git config user.email "mirago-bot@users.noreply.github.com"
           git add docs/catalog.json data/state.json $(ls docs/intake.json 2>/dev/null)  # intake.json = 운영자 URL 추가 결과
           git diff --cached --quiet || git commit --quiet -m "자동 업데이트 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
-          git push --quiet
+          git push --quiet || { git pull --rebase --quiet && git push --quiet; }  # 도중에 다른 커밋이 올라왔으면 한 번 받아 다시(2026-12-02 실패 사례)
 
       - name: 공개 사이트 갱신 (화면 파일만 — 앱 화면·작품 목록·설치형 앱 파일)
         if: steps.mode.outputs.mode != 'skip'
@@ -111,4 +111,4 @@ jobs:
           git config user.email "mirago-bot@users.noreply.github.com"
           git add index.html catalog.json manifest.webmanifest sw.js icons .nojekyll $(ls intake.json 2>/dev/null)
           git diff --cached --quiet || git commit --quiet -m "사이트 업데이트 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
-          git push --quiet
+          git push --quiet || { git pull --rebase --quiet && git push --quiet; }  # 도중에 다른 커밋이 올라왔으면 한 번 받아 다시(2026-12-02 실패 사례)
