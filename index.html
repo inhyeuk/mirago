@@ -376,7 +376,7 @@ footer{max-width:1400px;margin:0 auto;padding:20px 24px 40px;color:var(--muted);
 .bd-st.add{border-color:#2f6b4f;color:#9be3bf}.bd-st.have{border-color:#3b5b8f;color:#a9c6ff}.bd-st.no{border-color:#7a3b3b;color:#ffb3b3}.bd-st.wait,.bd-st.check,.bd-st.err{border-color:#5a4a1f;color:#ffb547}
 .bd-dlg{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:420px;width:calc(100% - 32px)}
 .bd-dlg::backdrop{background:rgba(0,0,0,.6)}
-.adm-del{border-color:#7a3b3b!important;color:#ffb3b3!important}.adm-note{color:#ffb547;margin-top:8px}
+.adm-del[hidden]{display:none!important}.adm-del{border-color:#7a3b3b!important;color:#ffb3b3!important}.adm-note{color:#ffb547;margin-top:8px}
 .bd-blrow{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:7px 0}.bd-blrow .d{color:var(--muted)}
 .bd-dlg textarea{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -1159,7 +1159,7 @@ function viewPlay(id) {
       events:{
         onReady:() => { try { player.setPlaybackRate(U.prefs.speed); } catch (er) {} clearInterval(fsT); if (next) fsT = setInterval(() => checkFsNext(next), 1000); },
         onStateChange:ev => {
-          if (ev.data === YT.PlayerState.PLAYING) { clearInterval(tick); tick = setInterval(saveCur, 5000); if (counted !== id) { counted = id; STAT.play(w.key); } }
+          if (ev.data === YT.PlayerState.PLAYING) { clearInterval(tick); tick = setInterval(saveCur, 5000); if (counted !== id) { counted = id; STAT.play(w.key, w.genres); } }
           if (ev.data === YT.PlayerState.PAUSED) saveCur();
           if (ev.data === YT.PlayerState.ENDED) {
             const d = player.getDuration(); U.prog[id] = { t:d, d, at:Date.now() }; saveProg(); updateBell();
@@ -1595,14 +1595,30 @@ const STAT = {
     LS.set('mg_stat', { day:d, plays:0, seen:1 });
     this.send(f);
   },
-  play(key) {
+  play(key, genres) {
     if (!this.on()) return;
     const d = this.day(), st = LS.get('mg_stat', {});
-    if (st.day !== d) { this.visit(); return this.play(key); }
+    if (st.day !== d) { this.visit(); return this.play(key, genres); }
     if ((st.plays || 0) >= 100) return;
-    st.plays = (st.plays || 0) + 1; LS.set('mg_stat', st);
+    st.plays = (st.plays || 0) + 1;
+    /* 장르별 일별 합계 (2026-12-05 사장님: 장르별 이용자 수): gstat/{날짜}_{장르} 에 p(재생) +1, 이 기기가 그날 그 장르를 처음 볼 때만 u(이용자) +1.
+       장르 이름과 숫자뿐 — 기기 ID 없음. '오늘 본 장르' 표시는 이 기기 브라우저 저장소(mg_stat.gs)에만. 작품 장르는 앞 3개까지. */
+    const gs = (Array.isArray(genres) ? genres : []).filter(g => typeof g === 'string' && g && g.length <= 20).slice(0, 3);
+    const seen = Array.isArray(st.gs) ? st.gs : [];
+    const gw = gs.map(g => ({ g, first: !seen.includes(g) }));
+    st.gs = seen.concat(gw.filter(x => x.first).map(x => x.g)).slice(0, 60);
+    LS.set('mg_stat', st);
     const k = this.kind(); this.send(['plays', 'plays_' + k]);
     this.work(key, 'n');
+    if (gw.length) this.genre(d, gw);
+  },
+  genre(d, gw) {
+    try {
+      const base = 'projects/mirago-app/databases/(default)/documents/gstat/' + d + '_';
+      fetch(this.url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ writes: gw.map(x => ({ transform:{ document: base + x.g,
+          fieldTransforms: (x.first ? ['p', 'u'] : ['p']).map(f => ({ fieldPath:f, increment:{ integerValue:'1' } })) } })) }) }).catch(() => {});
+    } catch (e) {}
   },
   /* 작품별 재생 합계 (2026-12-02): wplay/{YYYY-MM}_{작품키 해시} 에 n(재생 시작)·f(끝까지 봄) +1. 공개 작품 키와 숫자뿐.
      장르·작품 '비율' 통계용 — 같은 기기 하루 100회 상한은 play() 와 같이 따른다. */
