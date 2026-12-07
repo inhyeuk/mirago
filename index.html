@@ -757,11 +757,11 @@ function viewHome() {
   const aff = affinity();
   const genres = Object.keys(genreCount).sort((a, b) => (aff[b] || 0) - (aff[a] || 0) || genreCount[b] - genreCount[a]);
   let h = banners() + (heroList.length ? heroHTML(heroList) : '');
-  h += rail('이어보기', cont.slice(0, 20), { total:cont.length, resume:true, remove:true, cls:'cont' });  // 빅배너 바로 아래
+  h += rail('이어보기', cont.slice(0, 20), { total:cont.length, resume:true, remove:true, cls:'cont', sub:'보던 곳에서 바로 이어서 재생됩니다' });  // 빅배너 바로 아래
+  h += rail('오늘 새 회차', today.slice(0, 24), { total:today.length, sub:'최근 24시간 안에 새 회차가 올라온 작품', more:'#new' });  // 12-06 이용자 감소 대책 B: 매일 와야 할 이유를 맨 위에
   h += rail('인기 TOP 10', top, { rank:true, cls:'top10', sub:'최근 7일 새 회차 · YouTube 조회수 기준' });  // 이어보기 바로 아래
   h += `<div class="fresh"><i></i>매일 AI가 자동으로 찾아 정리합니다 · ${ago(Date.parse(CAT.generatedAt))} 업데이트 · 작품 ${CAT.stats.works.toLocaleString()} · 회차 ${CAT.stats.episodes.toLocaleString()}</div>`;
   h += rail('찜한 작품의 새 회차', news.slice(0, 20), { total:news.length, sub:'마지막으로 본 뒤 올라온 회차가 있습니다', more:'#library/news' });
-  h += rail('오늘 업데이트', today.slice(0, 24), { total:today.length, sub:'최근 24시간 안에 새 회차가 올라온 작품', more:'#new' });
   if (lastWatched && lastWatched.sim.length) h += rail(`'${lastWatched.name}'을(를) 보셨으니`, lastWatched.sim.filter(w => vis.includes(w)));
   h += recs.length ? rail('취향 저격 추천', recs.slice(0, 20), { sub:'내가 본 장르와 비슷한 작품' }) : '';
   h += rail('정주행하기 좋은 긴 작품', binge, { total:bingeAll.length, sub:'30화 이상' });
@@ -1594,6 +1594,33 @@ const STAT = {
     if (this.first) { f.push('new', 'new_' + k); this.first = false; }
     LS.set('mg_stat', { day:d, plays:0, seen:1 });
     this.send(f);
+    this.ref();
+  },
+  /* 들어온 곳 (2026-12-04): 그날 첫 접속 때 출처 '분류 이름' 1칸에 +1 (refs/{날짜}). 주소·검색어·기기 정보는 보내지 않고,
+     정해 둔 이름(google·naver·youtube 등)으로만 센다. utm_source 가 이름 목록에 있으면 그것을, 아니면 referrer 도메인을 본다. */
+  REFS: { google:'google', naver:'naver', daum:'daum', bing:'bing', duckduckgo:'duckduckgo', youtube:'youtube', instagram:'instagram',
+          facebook:'facebook', threads:'threads', reddit:'reddit', geeknews:'geeknews', github:'github', kakao:'kakao', t:'telegram',
+          x:'x', twitter:'x', tistory:'blog', blog:'blog', cafe:'cafe', community:'community', direct:'direct' },
+  refName() {
+    try {
+      const u = (new URLSearchParams(location.search).get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+      if (this.REFS[u]) return this.REFS[u];
+      if (!document.referrer) return 'direct';
+      const h = new URL(document.referrer).hostname.toLowerCase();
+      if (h === location.hostname) return 'direct';
+      if (h.endsWith('blog.naver.com') || h.endsWith('tistory.com')) return 'blog';
+      if (h.endsWith('cafe.naver.com')) return 'cafe';
+      const parts = h.split('.');
+      for (const x of parts) if (this.REFS[x] && x !== 'direct' && x !== 'blog' && x !== 'cafe' && x !== 'community') return this.REFS[x];
+      return 'other';
+    } catch (e) { return 'direct'; }
+  },
+  ref() {
+    try {
+      const doc = 'projects/mirago-app/databases/(default)/documents/refs/' + this.day();
+      fetch(this.url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ writes:[{ transform:{ document:doc, fieldTransforms:[{ fieldPath:'r_' + this.refName(), increment:{ integerValue:'1' } }] } }] }) }).catch(() => {});
+    } catch (e) {}
   },
   play(key, genres) {
     if (!this.on()) return;
