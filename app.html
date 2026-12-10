@@ -53,6 +53,7 @@ footer{margin-top:40px;color:var(--muted);font-size:12.5px;text-align:center}
 code{background:var(--panel-2);border-radius:5px;padding:1px 6px;font-size:12.5px;word-break:break-all}
 .backbtn{display:inline-flex;align-items:center;gap:4px;height:38px;padding:0 14px 0 9px;border-radius:999px;background:#1a2336;border:1px solid #3a4766;color:#eef1f8!important;font-size:14px;font-weight:700;text-decoration:none!important;white-space:nowrap}.backbtn:hover{background:#26324b;border-color:#9099b2}.backbtn svg{width:20px;height:20px}
 </style>
+<script src="i18n.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -112,7 +113,7 @@ code{background:var(--panel-2);border-radius:5px;padding:1px 6px;font-size:12.5p
 <script>
 // 최신 판 번호 표시(실패해도 페이지는 그대로)
 fetch('https://api.github.com/repos/inhyeuk/mirago/releases/latest').then(r => r.ok ? r.json() : null).then(j => {
-  if (j && j.tag_name) document.getElementById('ver').textContent = `무료 · 최신 판 ${j.tag_name} · ${new Date(j.published_at).toLocaleDateString('ko-KR')}`;
+  if (j && j.tag_name) document.getElementById('ver').textContent = `무료 · 최신 판 ${j.tag_name} · ${new Date(j.published_at).toLocaleDateString(window.__LC || 'ko-KR')}`;
 }).catch(() => {});
 </script>
 </body>
