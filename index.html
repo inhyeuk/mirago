@@ -415,6 +415,7 @@ footer{max-width:1400px;margin:0 auto;padding:20px 24px 40px;color:var(--muted);
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="i18n.js"></script>
 <script>try{var m=/[?&]app=(windows|android)/.exec(location.search);if(m){sessionStorage.setItem('fs_app','1');sessionStorage.setItem('fs_app_kind',m[1])}var b=/[?&]ab=([0-9]+)/.exec(location.search);if(b)sessionStorage.setItem('fs_app_build',b[1]);if(sessionStorage.getItem('fs_app'))document.documentElement.classList.add('in-app')}catch(e){}</script>
 <script>
 "use strict";
@@ -467,7 +468,7 @@ let toastT;
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
 const fmtDur = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}` : `${m}:${String(x).padStart(2,'0')}`; };
 const fmtTotal = s => { const tm = Math.round(s / 60), h = Math.floor(tm / 60); return h ? `${h}시간 ${tm % 60}분` : `${tm}분`; };
-const NUMF = new Intl.NumberFormat('ko-KR', { notation:'compact', maximumFractionDigits:1 });
+const NUMF = new Intl.NumberFormat(window.__LC || 'ko-KR', { notation:'compact', maximumFractionDigits:1 });
 const fmtNum = n => NUMF.format(n || 0);
 function ago(ms) {
   const d = Date.now() - ms;
@@ -1316,8 +1317,8 @@ function startLogin() {
   if (inAppPopup() && !ytOn) { pend.set(true); if (appBridge('ytlogin')) return; pend.set(false); }  // YouTube(구글) 로그인 → 돌아오면 Mirago 로그인 자동
   fbLogin(false);
 }
-const YT_IN = 'https://accounts.google.com/ServiceLogin?service=youtube&hl=ko&continue=https%3A%2F%2Fwww.youtube.com%2F';
-const YT_CHOOSE = 'https://accounts.google.com/AccountChooser?service=youtube&hl=ko&continue=https%3A%2F%2Fwww.youtube.com%2F';
+const YT_IN = `https://accounts.google.com/ServiceLogin?service=youtube&hl=${window.__L||'ko'}&continue=https%3A%2F%2Fwww.youtube.com%2F`;
+const YT_CHOOSE = `https://accounts.google.com/AccountChooser?service=youtube&hl=${window.__L||'ko'}&continue=https%3A%2F%2Fwww.youtube.com%2F`;
 function acctMenu(b, inApp) {
   let m = $('#ytmenu');
   if (m) { m.remove(); return; }
@@ -1455,7 +1456,7 @@ function updateBell() {
 }
 function footer() {
   $('#foot').innerHTML = `${esc(CAT.site || 'Mirago')}는 YouTube에 공개된 영상을 YouTube 공식 플레이어로 보여 주는 정리 서비스입니다. 영상과 조회수의 권리는 각 채널과 YouTube에 있습니다.<br>
-    권리 확인 문구가 있는 채널만 자동으로 모으며, 권리 침해가 의심되면 작품 화면의 '신고·숨기기'로 알려 주세요. · 마지막 업데이트 ${new Date(CAT.generatedAt).toLocaleString('ko-KR')}<br>
+    권리 확인 문구가 있는 채널만 자동으로 모으며, 권리 침해가 의심되면 작품 화면의 '신고·숨기기'로 알려 주세요. · 마지막 업데이트 ${new Date(CAT.generatedAt).toLocaleString(window.__LC || 'ko-KR')}<br>
     <a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보 처리방침</b></a> · <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a> · <a href="#board"><b>의견 게시판</b></a> · <a href="app.html">앱 설치</a>`;
   showAgree();
 }
@@ -1723,7 +1724,7 @@ const cache = new Map();
 const B = s => document.getElementById(s);
 const on = () => !!B('bd');
 const msg = (t, cls = '') => { const m = B('bdMsg'); if (m) { m.textContent = t; m.className = 'bd-msg ' + cls; } };
-const fmt = ts => ts?.toDate ? ts.toDate().toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }) : '방금';
+const fmt = ts => ts?.toDate ? ts.toDate().toLocaleString(window.__LC || 'ko-KR', { dateStyle: 'medium', timeStyle: 'short' }) : '방금';
 async function sha256(t) {
   const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -1750,7 +1751,7 @@ const HTML = () => `<div id="bd">
     </div>
     <textarea id="bdBody" maxlength="1000" placeholder="내용을 적어 주세요 (5~1,000자). 이름·전화번호·이메일 같은 개인정보는 적지 마세요."></textarea>
     <div class="row" style="justify-content:space-between">
-      <span class="muted small"><span id="bdCnt">0</span>/1000 · 글은 <b>누구나 볼 수 있게 공개</b>됩니다</span>
+      <span class="muted small"><span id="bdCnt">0</span>/1000 · <span data-h>글은 <b>누구나 볼 수 있게 공개</b>됩니다</span></span>
       <button class="bd-acc" id="bdSend">등록</button>
     </div>
     <div class="bd-msg" id="bdMsg"></div>
@@ -2077,7 +2078,7 @@ const IN_LABEL = { wait: '대기 중', check: '확인 중', add: '추가됨', ha
 const IN_FINAL = new Set(['add', 'have', 'no']);  // 처리 끝 → 목록에서 지우고 이력으로
 const IN_URL = { v: 'https://www.youtube.com/watch?v=', c: 'https://www.youtube.com/channel/', h: 'https://www.youtube.com/@', p: 'https://www.youtube.com/playlist?list=' };
 const idUrl = id => { const i = id.indexOf('_'); return (IN_URL[id.slice(0, i)] || 'https://www.youtube.com/') + encodeURIComponent(id.slice(i + 1)); };
-const sDate = s => new Date(s * 1000).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
+const sDate = s => new Date(s * 1000).toLocaleString(window.__LC || 'ko-KR', { dateStyle: 'medium', timeStyle: 'short' });
 let inHist = [], inHistF = '';
 function inRow(st, url, when, desc, btn = '') {
   return `<div class="bd-inrow"><div><span class="bd-st ${esc(st)}">${esc(IN_LABEL[st] || st)}</span><a class="u" href="${esc(/^https?:/i.test(url) ? url : 'https://www.youtube.com/')}" target="_blank" rel="noopener">${esc(url)}</a>
@@ -2103,7 +2104,7 @@ async function loadIntake() {
       .map(h => ({ ...h, url: urlOf[h.id] || idUrl(h.id) }))
       .sort((a, b) => (b.done || b.at || 0) - (a.done || a.at || 0));
     renderHist();
-    box.innerHTML = (res.generatedAt ? `<div class="muted">처리 결과 기준: ${esc(new Date(res.generatedAt).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' }))}</div>` : '') +
+    box.innerHTML = (res.generatedAt ? `<div class="muted">처리 결과 기준: ${esc(new Date(res.generatedAt).toLocaleString(window.__LC || 'ko-KR', { dateStyle: 'medium', timeStyle: 'short' }))}</div>` : '') +
       (pending.length ? pending.map(d => {
         const r = d.data(), s = st[d.id] || { s: 'wait', m: '다음 자동 갱신(2시간 안) 때 처리합니다' };
         return inRow(s.s, r.url, fmt(r.at), inDesc(s),
