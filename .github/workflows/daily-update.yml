@@ -8,6 +8,7 @@ on:
   # GitHub 예약 실행은 자주 빠지거나 몇 시간씩 늦다(2026-11-18 실측: 2시간마다 12번 중 4~5번, 05:17 전체가 5시간 반 늦음).
   # 그래서 주 실행은 사장님 PC의 ARIA가 05:17~21:17(한국 시간) 2시간마다 workflow_dispatch로 요청하고,
   # 아래 예약은 ARIA가 자는 밤과 ARIA가 못 부른 때를 메우는 예비로 둔다(최근 150분 안에 ARIA 요청이 있었으면 건너뜀).
+  # 밤(23:17·01:17·03:17)은 예약이 거의 안 돌아(12-11 실측) 저녁 9시대 실행이 '밤 갱신 지킴이'(night-keeper.yml)를 띄워 직접 부르게 했다.
   schedule:
     - cron: '17 20 * * *'   # 매일 한국 시간 새벽 5시 17분 (UTC 20:17) 전체 수집 예비
     - cron: '47 */2 * * *'  # 2시간마다 수시 갱신 예비: 검색 없이 등록 채널의 새 회차만 확인(새 영상 없으면 커밋 없음)
@@ -21,7 +22,7 @@ on:
 
 permissions:
   contents: write
-  actions: read   # 최근 ARIA 요청 실행 확인용
+  actions: write  # 최근 ARIA 요청 실행 확인 + 밤 갱신 지킴이 띄우기(12-11)
 
 concurrency:
   group: daily-update
@@ -52,6 +53,18 @@ jobs:
           echo "mode=$MODE" >> "$GITHUB_OUTPUT"
           echo "실행 방식: $MODE (이벤트 $EV $SCHED)"
 
+      - name: 밤 갱신 지킴이 띄우기(저녁 8~10시 실행만)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          h=$(TZ=Asia/Seoul date +%H)
+          if [ "$h" -ge 20 ] && [ "$h" -le 22 ]; then
+            since=$(date -u -d '-6 hours' +%Y-%m-%dT%H:%M:%SZ)
+            n=$(gh run list -R "$GITHUB_REPOSITORY" -w night-keeper.yml -L 5 --json createdAt,status \
+                 --jq "[.[] | select(.createdAt > \"$since\" or .status != \"completed\")] | length" || echo 1)
+            if [ "${n:-1}" -eq 0 ]; then gh workflow run night-keeper.yml -R "$GITHUB_REPOSITORY" && echo "밤 갱신 지킴이 시작"; else echo "지킴이 이미 있음"; fi
+          fi
+
       - name: 공개 사이트 저장소 받기
         if: steps.mode.outputs.mode != 'skip'
         uses: actions/checkout@v4
@@ -78,7 +91,7 @@ jobs:
       - name: 분류 규칙·수집기 테스트
         if: steps.mode.outputs.mode != 'skip'
         working-directory: src
-        run: python -m unittest discover tests 2>&1 | tail -3
+        run: set -o pipefail; python -m unittest discover tests 2>&1 | tail -3   # 12-11: 실패를 tail 이 가리지 않게
 
       - name: 유튜브 검색·수집·AI 분류
         if: steps.mode.outputs.mode != 'skip'
