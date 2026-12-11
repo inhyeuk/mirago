@@ -1,0 +1,63 @@
+# 공개 저장소(inhyeuk/mirago)의 .github/workflows/night-keeper.yml 원본(2026-12-11).
+# 밤 갱신 지킴이: 낮에는 사장님 PC의 ARIA가 2시간마다 자동 업데이트를 부르지만 PC가 자는 밤(23시~05시)에는
+# GitHub 예약 실행만 남는데, 이게 거의 안 돈다(11-24~12-11 18일 실측: 23시 1번·01시 3번·03시 0번) → 목록이 8시간까지 멈춤.
+# 그래서 저녁 9시대 자동 업데이트가 이 작업을 한 번 띄우고, 이 작업이 기다렸다가 23:17·01:17·03:17(한국 시간)에
+# 자동 업데이트(수시 갱신)를 workflow_dispatch로 직접 부른다 — GitHub 예약 실행에 기대지 않음.
+# 한 작업은 최대 6시간이라, 닿지 못하는 남은 시각은 새 지킴이 실행에 넘긴다(그날 밤 안에서만, 낮에는 바로 끝남).
+# 공개 저장소라 실행 시간 비용 없음. 수정은 이 파일에서 하고 공개 저장소에 그대로 복사한다.
+name: Mirago 밤 갱신 지킴이
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 11 * * *'   # 한국 시간 20:37 예비(빠져도 21시대 자동 업데이트가 띄움)
+
+permissions:
+  actions: write   # 자동 업데이트·지킴이 실행 부르기
+
+concurrency:
+  group: night-keeper
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    if: github.repository_owner == 'inhyeuk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+      - name: 밤 사이 정해진 시각에 자동 업데이트 부르기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        shell: python
+        run: |
+          import datetime as dt, json, os, subprocess, sys, time
+          KST = dt.timezone(dt.timedelta(hours=9))
+          start, BUDGET = time.time(), 345 * 60
+          now = dt.datetime.now(KST)
+          if not (now.hour >= 20 or now.hour < 4):
+              sys.exit(print('밤 시간(20시~04시)이 아니라 끝냄'))
+          night = now.date() if now.hour >= 12 else now.date() - dt.timedelta(days=1)
+          slots = [dt.datetime.combine(night, dt.time(23, 17), KST)] + \
+                  [dt.datetime.combine(night + dt.timedelta(days=1), dt.time(h, 17), KST) for h in (1, 3)]
+          slots = [s for s in slots if s.timestamp() > time.time() + 60]
+
+          def gh(*a):
+              return subprocess.run(['gh', *a, '-R', os.environ['REPO']], capture_output=True, text=True)
+
+          for s in slots:
+              if s.timestamp() - start > BUDGET:
+                  r = gh('workflow', 'run', 'night-keeper.yml')
+                  print(f'{s:%H:%M}은 이 작업 시간 안에 못 닿아 새 지킴이에 넘김', r.returncode, r.stderr[-200:])
+                  break
+              wait = s.timestamp() - time.time()
+              print(f'{s:%m-%d %H:%M}까지 {wait / 60:.0f}분 기다림', flush=True)
+              time.sleep(max(0, wait))
+              r = gh('run', 'list', '-w', 'daily-update.yml', '-L', '5', '--json', 'createdAt')
+              recent = [x for x in json.loads(r.stdout or '[]')
+                        if time.time() - dt.datetime.fromisoformat(x['createdAt'].replace('Z', '+00:00')).timestamp() < 90 * 60]
+              if recent:
+                  print('최근 90분 안에 자동 업데이트가 있었음 → 이번은 건너뜀')
+                  continue
+              r = gh('workflow', 'run', 'daily-update.yml', '-f', 'mode=light')
+              print(f'{s:%H:%M} 자동 업데이트(수시 갱신) 요청', '성공' if r.returncode == 0 else '실패 ' + r.stderr[-300:], flush=True)
