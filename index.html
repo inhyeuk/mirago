@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- © NovaWorks Studio. Mirago. 무단 복제·재배포 금지 (terms.html 제9조) -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -121,6 +122,9 @@ main{max-width:1400px;margin:0 auto;padding:0 24px 60px;display:flex;flex-direct
 .rail-h h2{font-size:19px;font-weight:700}
 .rail-h h2 .cnt{font-size:15px;font-weight:500;color:var(--muted);margin-left:6px;font-variant-numeric:tabular-nums}
 .rail-h .sub{font-size:12.5px;color:var(--muted)}
+.picks-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:6px 0 10px}
+.pick{display:flex;flex-direction:column;gap:6px;min-width:0}.pick .pk-t{display:flex;flex-direction:column;gap:6px}.pick .pk-t strong{font-size:14px;line-height:1.3}
+@media (max-width:900px){.picks-row{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:minmax(150px,44vw);overflow-x:auto}}
 .rail-h .acts{display:flex;gap:6px;align-items:center}
 .rail-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,250px);gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 10px;scrollbar-width:none}
 .rail-row::-webkit-scrollbar{display:none}
@@ -416,7 +420,7 @@ footer{max-width:1400px;margin:0 auto;padding:20px 24px 40px;color:var(--muted);
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="i18n.js"></script>
-<script>try{var m=/[?&]app=(windows|android)/.exec(location.search);if(m){sessionStorage.setItem('fs_app','1');sessionStorage.setItem('fs_app_kind',m[1])}var b=/[?&]ab=([0-9]+)/.exec(location.search);if(b)sessionStorage.setItem('fs_app_build',b[1]);if(sessionStorage.getItem('fs_app'))document.documentElement.classList.add('in-app')}catch(e){}</script>
+<script>try{var m=/[?&]app=(windows|android)/.exec(location.search);if(m){sessionStorage.setItem('fs_app','1');sessionStorage.setItem('fs_app_kind',m[1])}var b=/[?&]ab=([0-9]+)/.exec(location.search);if(b)sessionStorage.setItem('fs_app_build',b[1]);var sh=/[?&]src=share/.test(location.search);if(sh)sessionStorage.setItem('fs_src_share','1');var vm=/[?&]via=ms/.exec(location.search);if(vm)sessionStorage.setItem('fs_via_ms','1');if(sessionStorage.getItem('fs_app'))document.documentElement.classList.add('in-app')}catch(e){}</script>
 <script>
 "use strict";
 /* ================= 공통 ================= */
@@ -732,7 +736,7 @@ function bindHero(n) {
 function bindFav() {
   $$('[data-fav]').forEach(b => b.onclick = () => {
     const k = b.dataset.fav;
-    if (U.fav[k]) { delete U.fav[k]; toast('찜을 해제했습니다.'); } else { U.fav[k] = Date.now(); toast('찜했습니다. 새 회차가 올라오면 알려 드립니다.'); }
+    if (U.fav[k]) { delete U.fav[k]; toast('찜을 해제했습니다.'); } else { U.fav[k] = Date.now(); STAT.actFav(); toast('찜했습니다. 새 회차가 올라오면 알려 드립니다.'); }
     saveU('fav'); b.innerHTML = U.fav[k] ? ICON.check + '찜함' : ICON.plus + '찜하기'; updateBell();
   });
 }
@@ -748,6 +752,16 @@ function doneList(vis) {
 function unseen(vis) {
   const seen = new Set([...contList(vis), ...doneList(vis)].map(w => w.key));
   return vis.filter(w => !seen.has(w.key));
+}
+/* 이번 주 볼 만한 5편 (2026-12-15): docs/picks.json = 사람이 고른 작품 키 + 고른 이유 한 줄(매주 갱신). 순위·조회수 합계는 쓰지 않는다(YouTube API 정책). */
+let PICKS = null;
+fetch('picks.json', { cache:'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j && Array.isArray(j.picks)) { PICKS = j; if ((location.hash.slice(1) || 'home') === 'home' && window.scrollY < 120 && window.__homeReady) route(); } }).catch(() => {});
+function picksHTML() {
+  if (!PICKS) return '';
+  const list = PICKS.picks.map(p => ({ w:WK[p.key], why:String(p.why || '').slice(0, 80) })).filter(x => x.w && !U.hidden.includes(x.w.key)).slice(0, 5);
+  if (list.length < 3) return '';
+  return `<section class="rail picks"><div class="rail-h"><h2>이번 주 볼 만한 ${list.length}편</h2><span class="small muted">사람이 골랐습니다${PICKS.week ? ' · ' + esc(PICKS.week) : ''}</span></div>
+    <div class="picks-row">${list.map(x => { const e1 = (x.w.parts && x.w.parts[0] && x.w.parts[0].eps[0]) || x.w.eps[0]; return `<div class="pick"><a href="#work/${enc(x.w.key)}" class="pk-t"><span class="thumb">${thumbHTML(x.w, e1)}</span><strong>${esc(x.w.name)}</strong></a><div class="small muted">${esc(x.why)}</div><a class="btn pri sm" href="#play/${enc(e1.id)}">${ICON.play}1화 바로 보기</a></div>`; }).join('')}</div></section>`;
 }
 function viewHome() {
   railN = 0;
@@ -766,6 +780,7 @@ function viewHome() {
   const aff = affinity();
   const genres = Object.keys(genreCount).sort((a, b) => (aff[b] || 0) - (aff[a] || 0) || genreCount[b] - genreCount[a]);
   let h = banners() + (heroList.length ? heroHTML(heroList) : '');
+  h += picksHTML();
   h += rail('이어보기', cont.slice(0, 20), { total:cont.length, resume:true, remove:true, cls:'cont', sub:'보던 곳에서 바로 이어서 재생됩니다' });  // 빅배너 바로 아래
   h += rail('오늘 새 회차', today.slice(0, 24), { total:today.length, sub:'최근 24시간 안에 새 회차가 올라온 작품', more:'#new' });  // 12-06 이용자 감소 대책 B: 매일 와야 할 이유를 맨 위에
   h += rail('인기 TOP 10', top, { rank:true, cls:'top10', sub:'최근 7일 새 회차 · YouTube 조회수 기준' });  // 이어보기 바로 아래
@@ -988,6 +1003,15 @@ function viewSearch(q0) {
 /* ================= 작품 상세 ================= */
 const D = { order:'asc', range:0, tab:'eps', part:0 };
 let lastDetail = '';
+/* 친구에게 1화 보내기 (2026-12-15): 받는 사람은 로그인 없이 그 작품 1화로 바로 열림. 주소에 ?src=share(합계만 셈, 개인 식별 없음). 보상 없음. */
+function share1Url(w) { const e = (w.parts && w.parts[0] && w.parts[0].eps[0]) || w.eps[0]; return location.origin + location.pathname + '?src=share#play/' + enc(e.id); }
+async function share1(key) {
+  const w = WK[key]; if (!w) return;
+  const url = share1Url(w), text = `${w.name} — 1화부터 보세요`;
+  try { if (navigator.share) { await navigator.share({ title:w.name, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('1화 링크를 복사했습니다. 친구에게 붙여 넣어 보내 주세요.'); } catch (e) { toast(url); }
+}
+function bindShare1() { $$('[data-share1]').forEach(b => b.onclick = () => share1(b.dataset.share1)); }
 function viewWork(key) {
   const w = WK[key];
   if (!w) { $('#app').innerHTML = '<div class="empty">작품을 찾지 못했습니다. 삭제되었거나 이름이 바뀌었을 수 있습니다.<a class="btn" href="#home">홈으로</a></div>'; return; }
@@ -1011,6 +1035,7 @@ function viewWork(key) {
         ${m.last ? `<a class="btn ghost" href="#play/${enc(w.eps[0].id)}">처음부터</a>` : `<a class="btn ghost" href="#play/${enc(w.tail.id)}">최신화 보기</a>`}
         <button class="btn ghost" data-fav="${esc(w.key)}">${U.fav[w.key] ? ICON.check + '찜함' : ICON.plus + '찜하기'}</button>
         <button class="btn ghost" id="share">${ICON.share}공유</button>
+        <button class="btn ghost" id="share1" data-share1="${esc(w.key)}">${ICON.share}친구에게 1화 보내기</button>
         <button class="btn ghost" id="report">${ICON.flag}신고·숨기기</button>
         <button class="btn ghost adm-del" id="adminDel" hidden>${BLOCK.has(w.key) ? '삭제 취소(복구)' : ICON.x + 'List에서 삭제'}</button>
       </div>
@@ -1031,6 +1056,7 @@ function viewWork(key) {
   $$('[data-range]').forEach(b => b.onclick = () => { D.range = +b.dataset.range; route(); });
   $$('[data-part]').forEach(b => b.onclick = () => { D.part = +b.dataset.part; D.range = 0; route(); });
   $$('[data-order]').forEach(b => b.onclick = () => { D.order = b.dataset.order; D.range = 0; route(); });
+  bindShare1();
   $('#share').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast('링크를 복사했습니다.'); } catch (e) { toast(location.href); } };
   $('#report').onclick = () => {
     U.hidden.push(w.key); saveU('hidden'); prepare(CAT);
@@ -1134,13 +1160,14 @@ function viewPlay(id) {
         <button class="btn" id="listen">${document.body.classList.contains('listen') ? '듣기 모드 끄기' : '듣기 모드'}</button>
         <label class="sw"><input type="checkbox" id="autonext" ${U.prefs.autonext ? 'checked' : ''}>다음 회차 자동 재생</label>
         <button class="btn ghost" data-fav="${esc(w.key)}">${U.fav[w.key] ? ICON.check + '찜함' : ICON.plus + '찜하기'}</button>
+        <button class="btn ghost sm" data-share1="${esc(w.key)}">${ICON.share}친구에게 1화 보내기</button>
         <a class="btn ghost sm" href="https://www.youtube.com/watch?v=${enc(id)}" target="_blank" rel="noopener">YouTube에서 보기</a>
       </div>
     </div>
     <aside class="side nl"><div class="side-h"><strong>${esc(w.name)}${w.multi ? ` <span class="small muted">· ${esc(P.n)}</span>` : ''}</strong><span class="small muted">${e.k + 1} / ${P.eps.length}</span></div>
       <div class="eps">${P.eps.map(x => epRow(w, x, id)).join('')}</div>${w.multi ? `<div class="side-parts">${w.parts.filter(x => x.j !== P.j).map(x => `<a class="chip" href="#play/${enc(x.eps[0].id)}">${esc(x.n)} (${x.eps.length})</a>`).join('')}</div>` : ''}</aside>
   </div>`;
-  bindFav();
+  bindFav(); bindShare1();
   const cur = $('.side .ep.cur'); if (cur) cur.scrollIntoView({ block:'center' });
   $('#autonext').onchange = ev => { U.prefs.autonext = ev.target.checked; saveU('prefs'); };
   $('#speed').onchange = ev => { U.prefs.speed = +ev.target.value; saveU('prefs'); try { player?.setPlaybackRate(U.prefs.speed); } catch (er) {} };
@@ -1168,7 +1195,7 @@ function viewPlay(id) {
       events:{
         onReady:() => { try { player.setPlaybackRate(U.prefs.speed); } catch (er) {} clearInterval(fsT); if (next) fsT = setInterval(() => checkFsNext(next), 1000); },
         onStateChange:ev => {
-          if (ev.data === YT.PlayerState.PLAYING) { clearInterval(tick); tick = setInterval(saveCur, 5000); if (counted !== id) { counted = id; STAT.play(w.key, w.genres); } }
+          if (ev.data === YT.PlayerState.PLAYING) { clearInterval(tick); tick = setInterval(saveCur, 5000); if (counted !== id) { counted = id; STAT.play(w.key, w.genres); STAT.actPlay(id); } }
           if (ev.data === YT.PlayerState.PAUSED) saveCur();
           if (ev.data === YT.PlayerState.ENDED) {
             const d = player.getDuration(); U.prog[id] = { t:d, d, at:Date.now() }; saveProg(); updateBell();
@@ -1600,7 +1627,7 @@ const STAT = {
     const d = this.day(), st = LS.get('mg_stat', {});
     if (st.day === d) return;
     const k = this.kind(), f = ['dev', 'dev_' + k];
-    if (this.first) { f.push('new', 'new_' + k); this.first = false; }
+    if (this.first) { f.push('new', 'new_' + k); this.firstToday = true; this.first = false; }
     LS.set('mg_stat', { day:d, plays:0, seen:1 });
     this.send(f);
     this.ref();
@@ -1609,11 +1636,12 @@ const STAT = {
      정해 둔 이름(google·naver·youtube 등)으로만 센다. utm_source 가 이름 목록에 있으면 그것을, 아니면 referrer 도메인을 본다. */
   REFS: { google:'google', naver:'naver', daum:'daum', bing:'bing', duckduckgo:'duckduckgo', youtube:'youtube', instagram:'instagram',
           facebook:'facebook', threads:'threads', reddit:'reddit', geeknews:'geeknews', github:'github', kakao:'kakao', t:'telegram',
-          x:'x', twitter:'x', tistory:'blog', blog:'blog', cafe:'cafe', community:'community', direct:'direct' },
+          x:'x', twitter:'x', share:'share', tistory:'blog', blog:'blog', cafe:'cafe', community:'community', direct:'direct' },
   refName() {
     try {
       const u = (new URLSearchParams(location.search).get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
       if (this.REFS[u]) return this.REFS[u];
+      if (this.isShare()) return 'share';
       if (!document.referrer) return 'direct';
       const h = new URL(document.referrer).hostname.toLowerCase();
       if (h === location.hostname) return 'direct';
@@ -1624,11 +1652,59 @@ const STAT = {
       return 'other';
     } catch (e) { return 'direct'; }
   },
+  isShare() { try { return !!sessionStorage.getItem('fs_src_share'); } catch (e) { return false; } },
+  /* 기타 사이트 이름 (2026-12-15): refName 이 'other' 일 때만, 도메인 이름(등록 도메인 수준)만 rhost/{날짜}_{도메인} n +1. 주소 경로·검색어·기기 정보 없음. */
+  hostName() {
+    try {
+      if (!document.referrer) return '';
+      const h = new URL(document.referrer).hostname.toLowerCase().replace(/^(www|m|mobile)\./, '');
+      if (!/^[a-z0-9.-]{3,60}$/.test(h) || h === location.hostname) return '';
+      const p = h.split('.'), two = /^(co|or|ne|go|ac|com|net|org|gov|edu)$/.test(p[p.length - 2] || '');
+      return p.slice(-(two ? 3 : 2)).join('.');
+    } catch (e) { return ''; }
+  },
+  host(n) {
+    try {
+      const doc = 'projects/mirago-app/databases/(default)/documents/rhost/' + this.day() + '_' + n;
+      fetch(this.url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ writes:[{ transform:{ document:doc, fieldTransforms:[{ fieldPath:'n', increment:{ integerValue:'1' } }] } }] }) }).catch(() => {});
+    } catch (e) {}
+  },
+  /* 활성화 합계 act/{날짜} (2026-12-15): 숫자 칸 이름만(새 방문·2화 이상 또는 찜·공유 유입·앱 종류). 기기 ID 없음.
+     '처음 온 기기'는 저장소 mg_act 에만 표시한다(서버에는 보내지 않음). */
+  act(fields) {
+    if (!this.on() || !fields.length) return;
+    try {
+      const doc = 'projects/mirago-app/databases/(default)/documents/act/' + this.day();
+      fetch(this.url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ writes:[{ transform:{ document:doc, fieldTransforms: fields.map(f => ({ fieldPath:f, increment:{ integerValue:'1' } })) } }] }) }).catch(() => {});
+    } catch (e) {}
+  },
+  actPlay(epId) {   // 처음 온 기기의 재생: 서로 다른 회차가 2개가 되면 a_new_ep2 (한 번만), 공유로 온 새 기기의 첫 재생은 a_share_play1
+    const a = LS.get('mg_act', null); if (!a || !a.n) return;
+    const f = [];
+    a.eps = Array.isArray(a.eps) ? a.eps : [];
+    if (!a.eps.includes(epId) && a.eps.length < 3) a.eps.push(epId);
+    if (a.s && !a.p1) { a.p1 = 1; f.push('a_share_play1'); }
+    if (!a.e2 && a.eps.length >= 2) { a.e2 = 1; f.push('a_new_ep2'); }
+    LS.set('mg_act', a); this.act(f);
+  },
+  actFav() {        // 처음 온 기기가 찜하면 a_new_ep2 (2화 이상 또는 찜, 한 번만)
+    const a = LS.get('mg_act', null); if (!a || !a.n || a.e2) return;
+    a.e2 = 1; LS.set('mg_act', a); this.act(['a_new_ep2']);
+  },
   ref() {
     try {
+      const nm = this.refName();
+      if (nm === 'other') { const hn = this.hostName(); if (hn) this.host(hn); }
+      const f = [];
+      const k = this.kind(), ms = (() => { try { return !!sessionStorage.getItem('fs_via_ms'); } catch (e) { return false; } })();
+      if (k === 'windows') f.push(ms ? 'a_app_ms' : 'a_app_win'); else if (k === 'android') f.push('a_app_android');
+      if (this.firstToday) { f.push('a_new'); LS.set('mg_act', { n:1, s:nm === 'share' ? 1 : 0 }); if (nm === 'share') f.push('a_share_new'); }
+      this.act(f);
       const doc = 'projects/mirago-app/databases/(default)/documents/refs/' + this.day();
       fetch(this.url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
-        body: JSON.stringify({ writes:[{ transform:{ document:doc, fieldTransforms:[{ fieldPath:'r_' + this.refName(), increment:{ integerValue:'1' } }] } }] }) }).catch(() => {});
+        body: JSON.stringify({ writes:[{ transform:{ document:doc, fieldTransforms:[{ fieldPath:'r_' + nm, increment:{ integerValue:'1' } }] } }] }) }).catch(() => {});
     } catch (e) {}
   },
   play(key, genres) {
@@ -1713,7 +1789,7 @@ function applyLater(later) {
   }
   STAT.visit();
   LS.set('fs2_visit', Date.now());
-  footer(); route();
+  footer(); route(); window.__homeReady = true;
   if (later) applyLater(later);
 })();
 </script>
