@@ -2,25 +2,10 @@
  "week": "12월 15일 주",
  "note": "사람이 확인해 쓰는 목록. 순위·조회수 아님.",
  "picks": [
-  {
-   "key": "UCMb6lcKGxIlXt-j2NdjEbEA:조선다잇소",
-   "why": "역사·사극 · 총 26편, 최근에 새 회차가 올라왔습니다"
-  },
-  {
-   "key": "UCte2fnRaG87OoIZsM72NkBw:무림에서나혼자빵야빵야",
-   "why": "무협 · 총 11편, 최근에 새 회차가 올라왔습니다"
-  },
-  {
-   "key": "UCXm4RM4gt1HhFUrCnMzslFQ:우치록",
-   "why": "동양 판타지 · 총 21편, 최근에 새 회차가 올라왔습니다"
-  },
-  {
-   "key": "UC0CaUtuO87ocDhe0gqGv_QQ:까마귀",
-   "why": "초능력·히어로 · 총 10편, 최근에 새 회차가 올라왔습니다"
-  },
-  {
-   "key": "UCoXxQ03qLa1jo3N4nlNH6xQ:성녀님은타락하고싶어",
-   "why": "로판 · 총 16편, 최근에 새 회차가 올라왔습니다"
-  }
+  {"key": "UCMb6lcKGxIlXt-j2NdjEbEA:조선다잇소", "why": "다이소 알바생이 조선 주막에 떨어진다면? 사극 코미디 28편"},
+  {"key": "UCte2fnRaG87OoIZsM72NkBw:무림에서나혼자빵야빵야", "why": "무림 점소이가 시계를 주워 벌어지는 무협 이야기 12편"},
+  {"key": "UCXm4RM4gt1HhFUrCnMzslFQ:우치록", "why": "그림에 봉인된 도사 전우치의 조선 판타지 25편"},
+  {"key": "UC0CaUtuO87ocDhe0gqGv_QQ:까마귀", "why": "초능력을 얻은 소녀의 히어로 이야기 12편"},
+  {"key": "UCoXxQ03qLa1jo3N4nlNH6xQ:성녀님은타락하고싶어", "why": "성녀님과 대공의 로맨스 판타지 18편"}
  ]
 }
