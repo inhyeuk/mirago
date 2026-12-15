@@ -7,6 +7,19 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0e18">
 <title>Mirago</title>
+<meta name="description" content="AI드라마·AI 영상 시리즈를 1화부터 순서대로, 무료·가입 없음">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mirago">
+<meta property="og:title" content="Mirago — AI 영상 시리즈 1화부터">
+<meta property="og:description" content="AI드라마·AI 영상 시리즈를 1화부터 순서대로, 무료·가입 없음">
+<meta property="og:image" content="https://inhyeuk.github.io/mirago/icons/og-1200x630.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://inhyeuk.github.io/mirago/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Mirago — AI 영상 시리즈 1화부터">
+<meta name="twitter:description" content="AI드라마·AI 영상 시리즈를 1화부터 순서대로, 무료·가입 없음">
+<meta name="twitter:image" content="https://inhyeuk.github.io/mirago/icons/og-1200x630.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1636,11 +1649,12 @@ const STAT = {
      정해 둔 이름(google·naver·youtube 등)으로만 센다. utm_source 가 이름 목록에 있으면 그것을, 아니면 referrer 도메인을 본다. */
   REFS: { google:'google', naver:'naver', daum:'daum', bing:'bing', duckduckgo:'duckduckgo', youtube:'youtube', instagram:'instagram',
           facebook:'facebook', threads:'threads', reddit:'reddit', geeknews:'geeknews', github:'github', kakao:'kakao', t:'telegram',
-          x:'x', twitter:'x', share:'share', tistory:'blog', blog:'blog', cafe:'cafe', community:'community', direct:'direct' },
+          x:'x', twitter:'x', share:'share', tistory:'blog', blog:'blog', cafe:'cafe', community:'community', gpters:'community', dcinside:'community', blog_m1:'blog', direct:'direct' },
   refName() {
     try {
-      const u = (new URLSearchParams(location.search).get('utm_source') || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+      const u = (new URLSearchParams(location.search).get('utm_source') || new URLSearchParams(location.search).get('src') || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
       if (this.REFS[u]) return this.REFS[u];
+      if (u.indexOf('reddit_') === 0) return 'reddit';
       if (this.isShare()) return 'share';
       if (!document.referrer) return 'direct';
       const h = new URL(document.referrer).hostname.toLowerCase();
