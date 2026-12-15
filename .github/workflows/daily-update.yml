@@ -117,11 +117,14 @@ jobs:
         working-directory: site
         run: |
           cp ../src/docs/*.html ../src/docs/i18n.js ../src/docs/i18n-legal.js ../src/docs/catalog.json ../src/docs/manifest.webmanifest ../src/docs/sw.js .
+          [ -f ../src/docs/picks.json ] && cp ../src/docs/picks.json . || true   # 이번 주 볼 만한 5편(사람이 고른 목록)
+          python ../src/collector/seo_pages.py --catalog ../src/docs/catalog.json --out .   # 검색용 추천 페이지·sitemap(매 갱신 때 다시 만듦, 30일 규칙)
           [ -f ../src/docs/intake.json ] && cp ../src/docs/intake.json . || true
           mkdir -p icons && cp ../src/docs/icons/*.png icons/
           touch .nojekyll
           git config user.name "mirago-bot"
           git config user.email "mirago-bot@users.noreply.github.com"
+          git add -A rec sitemap.xml robots.txt $(ls picks.json 2>/dev/null)
           git add *.html i18n.js i18n-legal.js catalog.json manifest.webmanifest sw.js icons .nojekyll $(ls intake.json 2>/dev/null)
           git diff --cached --quiet || git commit --quiet -m "사이트 업데이트 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
           git push --quiet || { git pull --rebase --quiet && git push --quiet; }  # 도중에 다른 커밋이 올라왔으면 한 번 받아 다시(2026-12-02 실패 사례)
