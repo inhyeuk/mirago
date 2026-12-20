@@ -7,18 +7,18 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0a0e18">
 <title>Mirago</title>
-<meta name="description" content="AI드라마·AI 영상 시리즈를 1화부터 순서대로, 무료·가입 없음">
+<meta name="description" content="AI드라마·AI 영화·AI 웹드라마·AI 애니 시리즈를 장르별로 모아 1화부터 순서대로 — 무료·가입 없음">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Mirago">
 <meta property="og:title" content="Mirago — AI 영상 시리즈 1화부터">
-<meta property="og:description" content="AI드라마·AI 영상 시리즈를 1화부터 순서대로, 무료·가입 없음">
+<meta property="og:description" content="AI드라마·AI 영화·AI 웹드라마·AI 애니 시리즈를 장르별로 모아 1화부터 순서대로 — 무료·가입 없음">
 <meta property="og:image" content="https://inhyeuk.github.io/mirago/icons/og-1200x630.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://inhyeuk.github.io/mirago/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Mirago — AI 영상 시리즈 1화부터">
-<meta name="twitter:description" content="AI드라마·AI 영상 시리즈를 1화부터 순서대로, 무료·가입 없음">
+<meta name="twitter:description" content="AI드라마·AI 영화·AI 웹드라마·AI 애니 시리즈를 장르별로 모아 1화부터 순서대로 — 무료·가입 없음">
 <meta name="twitter:image" content="https://inhyeuk.github.io/mirago/icons/og-1200x630.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -776,6 +776,13 @@ function picksHTML() {
   return `<section class="rail picks"><div class="rail-h"><h2>이번 주 볼 만한 ${list.length}편</h2><span class="small muted">사람이 골랐습니다${PICKS.week ? ' · ' + esc(PICKS.week) : ''}</span></div>
     <div class="picks-row">${list.map(x => { const e1 = (x.w.parts && x.w.parts[0] && x.w.parts[0].eps[0]) || x.w.eps[0]; return `<div class="pick"><a href="#work/${enc(x.w.key)}" class="pk-t"><span class="thumb">${thumbHTML(x.w, e1)}</span><strong>${esc(x.w.name)}</strong></a><div class="small muted">${esc(x.why)}</div><a class="btn pri sm" href="#play/${enc(e1.id)}">${ICON.play}1화 바로 보기</a></div>`; }).join('')}</div></section>`;
 }
+// 처음 온 사람 정착 장치(M3, 12-18): 본 기록·찜이 없으면 '1화부터' 한 번에 + 찜 안내. 기록이 생기면 사라지고 이어보기가 대신한다.
+function startHTML(cont, heroList) {
+  if (cont.length || Object.keys(U.fav).length || Object.keys(U.prog).length) return '';
+  const w = (recommend(1)[0]) || heroList[0]; if (!w) return '';
+  const e1 = (w.parts && w.parts[0] && w.parts[0].eps[0]) || w.eps[0]; if (!e1) return '';
+  return `<section class="rail start"><div class="banner" style="margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span><strong>처음이세요?</strong> 아무거나 1화부터 보세요. 마음에 들면 ♡ 를 눌러 찜하면 <b>내 서재</b>에 모이고, 다음에 오실 때 보던 곳에서 이어집니다.</span><a class="btn pri sm" href="#play/${enc(e1.id)}">${ICON.play}'${esc(w.name)}' 1화 보기</a></div></section>`;
+}
 function viewHome() {
   railN = 0;
   const all = visible();
@@ -793,6 +800,7 @@ function viewHome() {
   const aff = affinity();
   const genres = Object.keys(genreCount).sort((a, b) => (aff[b] || 0) - (aff[a] || 0) || genreCount[b] - genreCount[a]);
   let h = banners() + (heroList.length ? heroHTML(heroList) : '');
+  h += startHTML(cont, heroList);
   h += picksHTML();
   h += rail('이어보기', cont.slice(0, 20), { total:cont.length, resume:true, remove:true, cls:'cont', sub:'보던 곳에서 바로 이어서 재생됩니다' });  // 빅배너 바로 아래
   h += rail('오늘 새 회차', today.slice(0, 24), { total:today.length, sub:'최근 24시간 안에 새 회차가 올라온 작품', more:'#new' });  // 12-06 이용자 감소 대책 B: 매일 와야 할 이유를 맨 위에
@@ -1021,6 +1029,7 @@ function share1Url(w) { const e = (w.parts && w.parts[0] && w.parts[0].eps[0]) |
 async function share1(key) {
   const w = WK[key]; if (!w) return;
   const url = share1Url(w), text = `${w.name} — 1화부터 보세요`;
+  try { STAT.act(['a_share_click']); } catch (e) {}   // 공유 버튼 누른 횟수 합계(2026-12-20 E4, 개인 식별 없음)
   try { if (navigator.share) { await navigator.share({ title:w.name, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('1화 링크를 복사했습니다. 친구에게 붙여 넣어 보내 주세요.'); } catch (e) { toast(url); }
 }
@@ -1635,9 +1644,14 @@ const STAT = {
         body: JSON.stringify({ writes:[{ transform:{ document:doc, fieldTransforms: fields.map(f => ({ fieldPath:f, increment:{ integerValue:'1' } })) } }] }) }).catch(() => {});
     } catch (e) {}
   },
+  /* 하루 이용 횟수 opens (2026-12-20 KPI): 앱 열기·세션 시작(탭·앱 창 하나당 1회) 합계 +1. 합계 숫자뿐, 기기 ID 없음. 하루 첫 접속 때 한 번에 묶어 보낸다. */
+  opened() {
+    try { if (sessionStorage.getItem('fs_open') === this.day()) return false; sessionStorage.setItem('fs_open', this.day()); return true; } catch (e) { return true; }
+  },
   visit() {
     if (!this.on()) return;
     const d = this.day(), st = LS.get('mg_stat', {});
+    if (this.opened()) this.send(['opens']);   // 규칙상 한 번에 4칸까지라 따로 보냄
     if (st.day === d) return;
     const k = this.kind(), f = ['dev', 'dev_' + k];
     if (this.first) { f.push('new', 'new_' + k); this.firstToday = true; this.first = false; }
