@@ -309,18 +309,12 @@ body.listen .listen-note{display:block;text-align:center}
 .ch-head .ch-av{width:72px;height:72px;font-size:26px}
 .ch-head h1{font-size:26px;font-weight:900;line-height:1.25}
 /* 채널 요약 숫자·비교 도표 */
-.agree{position:fixed;inset:0;z-index:100;background:rgba(5,8,15,.82);display:grid;place-items:center;padding:16px;backdrop-filter:blur(3px)}
-.agree-box{max-width:480px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px}
-.agree-box h2{margin:0;font-size:20px}.agree-box p{margin:0;font-size:14.5px;color:#c9cfdf;line-height:1.6}
-.agree-box a{text-decoration:underline}.agree-box .btn{justify-content:center;margin-top:6px}
-.agree-box{max-height:calc(100dvh - 32px);overflow:auto}
-.agree-item{display:flex;gap:10px;align-items:flex-start;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer}
-.agree-item:has(input:checked){border-color:var(--accent)}
-.agree-item input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--accent)}
-.agree-item .t{display:block;font-size:15px;font-weight:600}.agree-item .t b{color:#8fb3ff}
-.agree-item .x{display:block;font-size:13.5px;color:#c9cfdf;line-height:1.55;margin-top:3px}
-.agree-item.all{background:transparent}
-.agree-box .btn:disabled{opacity:.45;cursor:not-allowed}
+.agree{position:fixed;inset:0;z-index:100;background:rgba(5,8,15,.35);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.agree-box{width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;box-shadow:0 -6px 30px rgba(0,0,0,.5);max-height:calc(100dvh - 24px);overflow:auto}
+.agree-box h2{margin:0;font-size:18px}.agree-box p{margin:0;font-size:14px;color:#c9cfdf;line-height:1.55}
+.agree-box a{text-decoration:underline}.agree-box .btn{justify-content:center;margin-top:2px}
+.agree-links{font-size:12.5px!important}.agree-fine{font-size:12px!important;color:#98a0b6!important}
+.agree-more summary{cursor:pointer;font-size:13px;color:#8fb3ff}.agree-more p{margin-top:6px;font-size:13px}
 #foot a{text-decoration:underline;text-decoration-color:rgba(255,255,255,.3)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 6px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -433,7 +427,7 @@ footer{max-width:1400px;margin:0 auto;padding:20px 24px 40px;color:var(--muted);
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="i18n.js"></script>
-<script>try{var m=/[?&]app=(windows|android)/.exec(location.search);if(m){sessionStorage.setItem('fs_app','1');sessionStorage.setItem('fs_app_kind',m[1])}var b=/[?&]ab=([0-9]+)/.exec(location.search);if(b)sessionStorage.setItem('fs_app_build',b[1]);var sh=/[?&]src=share/.test(location.search);if(sh)sessionStorage.setItem('fs_src_share','1');var vm=/[?&]via=ms/.exec(location.search);if(vm)sessionStorage.setItem('fs_via_ms','1');if(sessionStorage.getItem('fs_app'))document.documentElement.classList.add('in-app')}catch(e){}</script>
+<script>try{var m=/[?&]app=(windows|android)/.exec(location.search);if(m){sessionStorage.setItem('fs_app','1');sessionStorage.setItem('fs_app_kind',m[1])}var b=/[?&]ab=([0-9]+)/.exec(location.search);if(b)sessionStorage.setItem('fs_app_build',b[1]);var sh=/[?&]src=share/.test(location.search);if(sh)window.__srcShare=1;var vm=/[?&]via=ms/.exec(location.search);if(vm)sessionStorage.setItem('fs_via_ms','1');if(sessionStorage.getItem('fs_app'))document.documentElement.classList.add('in-app')}catch(e){}</script>
 <script>
 "use strict";
 /* ================= 공통 ================= */
@@ -818,7 +812,10 @@ function viewHome() {
 }
 
 /* ================= 장르 · 오늘 업데이트 ================= */
-const G = { sort:'upd', narr:'', len:'' };
+const G = { sort:'upd', narr:'', len:'', done:'' };
+/* 완결 표시(2026-12-22): 영상 제목에 '완결·최종화·마지막화'가 적힌 작품만. 제목에 없으면 완결이라 하지 않는다(미완결·완결 예정 제외). */
+const DONE_RE = /(?<!미)완결(?!\s*(예정|후|되지|아님))|최종\s*화|마지막\s*화/;
+const isDone = w => w._done ?? (w._done = w.eps.some(e => DONE_RE.test(e.t || '')) || DONE_RE.test(w.name || ''));
 function sortList(list, s) {
   const a = [...list];
   if (s === 'eps') a.sort((x, y) => y.eps.length - x.eps.length);
@@ -833,18 +830,20 @@ function filterBar() {
     <select id="g-sort" aria-label="정렬" class="btn sm"><option value="upd">최신 업데이트순</option><option value="eps">회차 많은순</option><option value="views">YouTube 조회수순</option><option value="name">가나다순</option></select>
     <select id="g-narr" aria-label="영상 형태" class="btn sm"><option value="">영상 형태 전체</option>${narrs.map(n => `<option>${esc(n)}</option>`).join('')}</select>
     <select id="g-len" aria-label="분량" class="btn sm"><option value="">분량 전체</option><option value="long">30화 이상</option><option value="mid">10~29화</option><option value="short">10화 미만</option></select>
+    <select id="g-done" aria-label="완결 표시" class="btn sm"><option value="">완결 여부 전체</option><option value="1">제목에 완결 표시가 있는 작품만</option></select>
   </div>`;
 }
 function applyG(list) {
   let a = list;
   if (G.narr) a = a.filter(w => w.narr === G.narr);
+  if (G.done) a = a.filter(isDone);
   if (G.len === 'long') a = a.filter(w => w.eps.length >= 30);
   if (G.len === 'mid') a = a.filter(w => w.eps.length >= 10 && w.eps.length < 30);
   if (G.len === 'short') a = a.filter(w => w.eps.length < 10);
   return sortList(a, G.sort);
 }
 function bindG() {
-  for (const [id, k] of [['#g-sort', 'sort'], ['#g-narr', 'narr'], ['#g-len', 'len']]) { const el = $(id); if (!el) continue; el.value = G[k]; el.onchange = () => { G[k] = el.value; route(); }; }
+  for (const [id, k] of [['#g-sort', 'sort'], ['#g-narr', 'narr'], ['#g-len', 'len'], ['#g-done', 'done']]) { const el = $(id); if (!el) continue; el.value = G[k]; el.onchange = () => { G[k] = el.value; route(); }; }
 }
 function viewGenre(g) {
   const vis = unseen(visible());
@@ -1208,6 +1207,7 @@ function viewPlay(id) {
   window.scrollTo(0, 0);
   if (CAT.demo) { U.prog[id] = { t:(e.du || 600) * 0.4, d:e.du || 600, at:Date.now() }; saveProg(); return; }
   const p = U.prog[id]; const start = p && p.d && p.t < p.d - 20 ? p.t : 0;
+  if (!agreed()) { PENDING_PLAY = true; return; }   // 동의 단추 전에는 플레이어를 불러오지 않음
   loadYT().then(() => {
     if (location.hash !== '#play/' + enc(id)) return;
     playing = id;
@@ -1517,36 +1517,32 @@ function footer() {
     <a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보 처리방침</b></a> · <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a> · <a href="#board"><b>의견 게시판</b></a> · <a href="app.html">앱 설치</a>`;
   showAgree();
 }
-/* 첫 실행 동의: 항목마다 체크해야 시작 (2026-11-16 v3 — 이전 동의자도 한 번 다시 받음) */
+/* 첫 실행 동의 (2026-12-23 R1223-1965): 체크 4개 → 아래쪽 작은 카드 + 단추 하나. 누르기 전에는 영상 재생·플레이어 불러오기를 하지 않는다(YouTube API 정책 III.A).
+   v3 동의자는 다시 묻지 않음. 이전 4개 문구(정리 서비스·무료·예고 없이 중단·약관 동의)는 '자세히' 펼침과 약관에 그대로 있다. */
 const AGREE_VER = 3;
+let PENDING_PLAY = false;
+const agreed = () => (LS.get('fs3_agree', null) || {}).v === AGREE_VER;
 function showAgree() {
-  if ((LS.get('fs3_agree', null) || {}).v === AGREE_VER || document.querySelector('.agree')) return;
-  const items = [
-    ['svc', '<b>YouTube 정리 서비스</b>입니다', 'Mirago는 YouTube에 공개된 AI 제작 영상을 작품·회차별로 정리해 <b>YouTube를 더 편하게 보도록 돕는 서비스</b>입니다. 영상은 YouTube 공식 플레이어로 재생되며, Mirago가 만들거나 소유한 영상이 아닙니다.'],
-    ['free', '<b>무료 서비스</b>입니다', '이용료가 없고 광고도 싣지 않습니다. 개인이 운영하는 무료 서비스로, 영상 재생·품질은 YouTube와 각 채널 사정에 따릅니다.'],
-    ['stop', '서비스가 <b>사전 공지 없이 중단</b>될 수 있습니다', '저작권 등 권리 문제가 제기되거나 YouTube 정책상 필요한 경우, Mirago 웹·앱과 일부 작품은 <b>별도의 사전 공지 없이 중단·삭제</b>될 수 있습니다.'],
-    ['terms', '약관과 개인정보 처리방침에 동의합니다', '<a href="terms.html">Mirago 이용약관</a>, <a href="privacy.html">개인정보 처리방침</a>, <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a>, <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a>을 확인했고 이에 동의합니다.'],
-  ];
+  if (agreed() || document.querySelector('.agree')) return;
   const d = document.createElement('div');
   d.className = 'agree';
-  d.innerHTML = `<div class="agree-box" role="dialog" aria-modal="true" aria-labelledby="agree-h"><h2 id="agree-h">Mirago를 시작하기 전에</h2>
-    <p>아래 내용을 하나씩 확인하고 체크해 주세요. 모두 체크해야 시작할 수 있습니다.</p>
-    ${items.map(([k, t, x]) => `<label class="agree-item"><input type="checkbox" data-k="${k}"><span><b class="t">${t}</b><span class="x">${x}</span></span></label>`).join('')}
-    <label class="agree-item all"><input type="checkbox" id="agree-all"><span><b class="t">위 내용을 모두 확인했습니다 (전체 체크)</b></span></label>
-    <button class="btn acc" id="agree-ok" disabled>동의하고 시작하기</button></div>`;
+  d.innerHTML = `<div class="agree-box" role="dialog" aria-modal="true" aria-labelledby="agree-h"><h2 id="agree-h">Mirago</h2>
+    <p><b>YouTube에 공개된 영상을 작품·회차 순서로 정리해 보여 주는 무료 서비스</b>입니다. 이용 기록(본 곳·찜)은 <b>이 기기에만</b> 저장됩니다.</p>
+    <p class="agree-links"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a> · <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a></p>
+    <details class="agree-more"><summary>자세히</summary><p>Mirago가 만들거나 소유한 영상이 아니며 YouTube 공식 플레이어로 재생됩니다. 이용료·광고가 없는 개인 운영 서비스이고, 영상 재생·품질은 YouTube와 각 채널 사정에 따릅니다. 저작권 등 권리 문제가 제기되거나 YouTube 정책상 필요한 경우 웹·앱과 일부 작품이 <b>사전 공지 없이 중단·삭제</b>될 수 있습니다.</p></details>
+    <button class="btn acc" id="agree-ok">동의하고 보기</button>
+    <p class="agree-fine">'동의하고 보기'를 누르면 위 약관과 처리방침에 동의한 것으로 봅니다.</p></div>`;
   document.body.appendChild(d);
   document.documentElement.style.overflow = 'hidden';
-  const boxes = [...d.querySelectorAll('input[data-k]')], all = d.querySelector('#agree-all'), ok = d.querySelector('#agree-ok');
-  const sync = () => { const n = boxes.filter(b => b.checked).length; ok.disabled = n !== boxes.length; all.checked = n === boxes.length; ok.textContent = n === boxes.length ? '동의하고 시작하기' : `동의하고 시작하기 (${n}/${boxes.length})`; };
-  boxes.forEach(b => b.onchange = sync);
-  all.onchange = () => { boxes.forEach(b => b.checked = all.checked); sync(); };
-  sync();
-  ok.onclick = () => {
-    if (ok.disabled) return;
-    LS.set('fs3_agree', { v: AGREE_VER, at: Date.now(), items: boxes.map(b => b.dataset.k) });
+  STAT.gate('open');
+  d.querySelector('#agree-ok').onclick = () => {
+    LS.set('fs3_agree', { v: AGREE_VER, at: Date.now(), items: ['svc', 'free', 'stop', 'terms'] });
+    STAT.gate('ok');
     document.documentElement.style.overflow = '';
     d.remove();
     STAT.visit();
+    LS.set('fs2_visit', Date.now());
+    if (PENDING_PLAY) { PENDING_PLAY = false; route(); }
   };
 }
 
@@ -1653,11 +1649,22 @@ const STAT = {
     const d = this.day(), st = LS.get('mg_stat', {});
     if (this.opened()) this.send(['opens']);   // 규칙상 한 번에 4칸까지라 따로 보냄
     if (st.day === d) return;
+    this.returning(d);
     const k = this.kind(), f = ['dev', 'dev_' + k];
     if (this.first) { f.push('new', 'new_' + k); this.firstToday = true; this.first = false; }
     LS.set('mg_stat', { day:d, plays:0, seen:1 });
     this.send(f);
     this.ref();
+  },
+  /* 다시 온 기기 a_return2 (2026-12-22): 이 기기가 '서로 다른 2일째' 접속하는 날 act 합계 +1 (기기당 평생 한 번). 기기 ID·날짜 목록은 서버에 보내지 않고
+     처음 온 날짜만 이 기기 저장소 mg_ret 에 둔다. 이미 오던 기기는 오늘을 처음 날짜로만 기록(과거를 알 수 없어 세지 않음). */
+  returning(d) {
+    try {
+      const r = LS.get('mg_ret', null);
+      if (!r) { LS.set('mg_ret', { d0:d }); return; }
+      if (r.c || r.d0 === d) return;
+      r.c = 1; LS.set('mg_ret', r); this.act(['a_return2']); const a0 = LS.get('mg_act', null); if (a0 && a0.r) this.rset(a0.r, 'ret'); if (a0 && a0.t) this.rset(a0.t, 'ret');
+    } catch (e) {}
   },
   /* 들어온 곳 (2026-12-04): 그날 첫 접속 때 출처 '분류 이름' 1칸에 +1 (refs/{날짜}). 주소·검색어·기기 정보는 보내지 않고,
      정해 둔 이름(google·naver·youtube 등)으로만 센다. utm_source 가 이름 목록에 있으면 그것을, 아니면 referrer 도메인을 본다. */
@@ -1680,7 +1687,7 @@ const STAT = {
       return 'other';
     } catch (e) { return 'direct'; }
   },
-  isShare() { try { return !!sessionStorage.getItem('fs_src_share'); } catch (e) { return false; } },
+  isShare() { return !!window.__srcShare; },   // 동의 전에는 저장하지 않으므로 메모리 변수만
   /* 기타 사이트 이름 (2026-12-15): refName 이 'other' 일 때만, 도메인 이름(등록 도메인 수준)만 rhost/{날짜}_{도메인} n +1. 주소 경로·검색어·기기 정보 없음. */
   hostName() {
     try {
@@ -1696,6 +1703,33 @@ const STAT = {
       const doc = 'projects/mirago-app/databases/(default)/documents/rhost/' + this.day() + '_' + n;
       fetch(this.url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
         body: JSON.stringify({ writes:[{ transform:{ document:doc, fieldTransforms:[{ fieldPath:'n', increment:{ integerValue:'1' } }] } }] }) }).catch(() => {});
+    } catch (e) {}
+  },
+  /* 들어온 길별 정착 rset/{날짜}_{이름} (2026-12-23 R1223-1955): 이름 = 분류 이름(google·share 등) 또는 제작자·글 꼬리표(t-이름, 주소에 ?utm_campaign= 이 있을 때만).
+     칸 new(처음 온 기기)·e2(2화 도달)·fav(찜)·ret(2일째 재방문) 합계 +1. 기기 ID·개인정보 없음, 처음 온 기기의 길 이름은 이 기기 저장소 mg_act 에만 둔다. */
+  tagName() {
+    try { const t = (new URLSearchParams(location.search).get('utm_campaign') || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24); return t.length >= 2 ? 't-' + t : ''; } catch (e) { return ''; }
+  },
+  /* 동의 전 합계 두 개 (2026-12-23 R1223-1965): 첫 화면이 열린 수(open)·동의 단추를 누른 수(ok). 들어온 길 이름별 rset 에 +1, 합계 숫자뿐.
+     기기 ID·기기 저장소 기록 없음(동의 전이라 아무것도 저장하지 않음), 개인정보 없음. */
+  gate(f) {
+    if (location.protocol !== 'https:' || CAT.demo) return;
+    try {
+      const tg = this.tagName(), names = [this.refName()]; if (tg) names.push(tg);
+      names.forEach(nm => {
+        if (!/^[a-z0-9_-]{2,27}$/.test(nm)) return;
+        const doc = 'projects/mirago-app/databases/(default)/documents/rset/' + this.day() + '_' + nm;
+        fetch(this.url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
+          body: JSON.stringify({ writes:[{ transform:{ document:doc, fieldTransforms:[{ fieldPath:f, increment:{ integerValue:'1' } }] } }] }) }).catch(() => {});
+      });
+    } catch (e) {}
+  },
+  rset(nm, f) {
+    if (!this.on() || !nm || !/^[a-z0-9_-]{2,27}$/.test(nm)) return;
+    try {
+      const doc = 'projects/mirago-app/databases/(default)/documents/rset/' + this.day() + '_' + nm;
+      fetch(this.url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify({ writes:[{ transform:{ document:doc, fieldTransforms:[{ fieldPath:f, increment:{ integerValue:'1' } }] } }] }) }).catch(() => {});
     } catch (e) {}
   },
   /* 활성화 합계 act/{날짜} (2026-12-15): 숫자 칸 이름만(새 방문·2화 이상 또는 찜·공유 유입·앱 종류). 기기 ID 없음.
@@ -1714,12 +1748,12 @@ const STAT = {
     a.eps = Array.isArray(a.eps) ? a.eps : [];
     if (!a.eps.includes(epId) && a.eps.length < 3) a.eps.push(epId);
     if (a.s && !a.p1) { a.p1 = 1; f.push('a_share_play1'); }
-    if (!a.e2 && a.eps.length >= 2) { a.e2 = 1; f.push('a_new_ep2'); }
+    if (!a.e2 && a.eps.length >= 2) { a.e2 = 1; f.push('a_new_ep2', 'a_new_eps'); this.rset(a.r, 'e2'); this.rset(a.t, 'e2'); }
     LS.set('mg_act', a); this.act(f);
   },
   actFav() {        // 처음 온 기기가 찜하면 a_new_ep2 (2화 이상 또는 찜, 한 번만)
     const a = LS.get('mg_act', null); if (!a || !a.n || a.e2) return;
-    a.e2 = 1; LS.set('mg_act', a); this.act(['a_new_ep2']);
+    a.e2 = 1; LS.set('mg_act', a); this.act(['a_new_ep2', 'a_new_fav']); this.rset(a.r, 'e2'); this.rset(a.t, 'e2'); this.rset(a.r, 'fav'); this.rset(a.t, 'fav');
   },
   ref() {
     try {
@@ -1728,7 +1762,7 @@ const STAT = {
       const f = [];
       const k = this.kind(), ms = (() => { try { return !!sessionStorage.getItem('fs_via_ms'); } catch (e) { return false; } })();
       if (k === 'windows') f.push(ms ? 'a_app_ms' : 'a_app_win'); else if (k === 'android') f.push('a_app_android');
-      if (this.firstToday) { f.push('a_new'); LS.set('mg_act', { n:1, s:nm === 'share' ? 1 : 0 }); if (nm === 'share') f.push('a_share_new'); }
+      if (this.firstToday) { f.push('a_new'); const tg = this.tagName(); LS.set('mg_act', { n:1, s:nm === 'share' ? 1 : 0, r:nm, t:tg }); this.rset(nm, 'new'); this.rset(tg, 'new'); if (nm === 'share') f.push('a_share_new'); }
       this.act(f);
       const doc = 'projects/mirago-app/databases/(default)/documents/refs/' + this.day();
       fetch(this.url, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json' },
@@ -1816,7 +1850,7 @@ function applyLater(later) {
     return;
   }
   STAT.visit();
-  LS.set('fs2_visit', Date.now());
+  if (agreed()) LS.set('fs2_visit', Date.now());   // 동의 전에는 기기에 저장하지 않음
   footer(); route(); window.__homeReady = true;
   if (later) applyLater(later);
 })();

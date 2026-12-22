@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제작자이신가요? · Mirago</title>
+<style>body{font:16px/1.7 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:20px;background:#111;color:#eee}a{color:#8cf}select,button,input{font:inherit;padding:8px;border-radius:8px;border:1px solid #444;background:#222;color:#eee}button{cursor:pointer}li{margin:8px 0}.u{word-break:break-all;font-size:13px;color:#aaa}.muted{color:#aaa;font-size:14px}</style></head><body>
+<h1>제작자이신가요?</h1>
+<p>Mirago는 YouTube에 올라온 AI로 만든 영상(드라마·웹툰·낭독 등)을 작품·회차 순서로 정리해 보여 주는 무료 서비스입니다. 영상은 <b>YouTube 공식 플레이어로만</b> 재생되며 내려받거나 따로 저장하지 않습니다. 조회수도 YouTube 원래 숫자 그대로 보입니다.</p>
+<p>내 작품을 알리고 싶으시면 아래에서 채널을 고르고, 작품별 <b>'1화부터 보기' 주소</b>를 복사해 글에 붙이세요. 주소 끝의 꼬리표로 그 글을 통해 들어온 사람 수를 합계로만 셉니다(누가 왔는지는 알 수 없습니다).</p>
+<p><label>채널 <select id="ch"><option value="">불러오는 중…</option></select></label> <label>꼬리표(영문·숫자 2~24자) <input id="tag" value="creator" maxlength="24" size="14"></label></p>
+<ul id="ws"></ul>
+<h2>빼 달라는 요청</h2>
+<p>목록에서 내 채널·작품을 빼 드립니다. <a href="index.html#board">의견 게시판</a>에 채널 이름과 함께 '빼 주세요'라고 남겨 주세요. 7일 안에 처리합니다. 개인정보·이메일은 적지 않으셔도 됩니다.</p>
+<p class="muted"><a href="index.html">Mirago로 돌아가기</a> · <a href="privacy.html">개인정보 처리방침</a></p>
+<script>
+const $=s=>document.querySelector(s);let C;
+const base=location.origin+location.pathname.replace(/creators\.html$/,'');
+function show(){const id=$('#ch').value,ul=$('#ws');ul.innerHTML='';if(!id)return;
+ const tag=($('#tag').value||'').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,24);
+ C.works.filter(w=>w.c===id).forEach(w=>{const e=(w.e.filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1])[0]||w.e[0]);if(!e)return;
+  const u=base+(tag.length>=2?'?utm_campaign='+tag:'')+'#play/'+encodeURIComponent(e[0]);
+  const li=document.createElement('li');const b=document.createElement('button');b.textContent='주소 복사';
+  b.onclick=()=>navigator.clipboard.writeText(u).then(()=>b.textContent='복사됨');
+  const t=document.createElement('b');t.textContent=w.n;const d=document.createElement('div');d.className='u';d.textContent=u;
+  li.append(t,' ',b,d);ul.append(li);});}
+fetch('catalog.json').then(r=>r.json()).then(c=>{C=c;const s=$('#ch');s.innerHTML='<option value="">채널을 고르세요</option>';
+ Object.entries(c.channels).sort((a,b)=>a[1].t.localeCompare(b[1].t,'ko')).forEach(([k,v])=>{const o=document.createElement('option');o.value=k;o.textContent=v.t;s.append(o);});});
+$('#ch').onchange=show;$('#tag').oninput=show;
+</script></body></html>
