@@ -53,7 +53,7 @@ header.top{position:sticky;top:0;z-index:30;background:linear-gradient(var(--bg)
 .logo{font-weight:900;font-size:20px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .icon-btn.back-btn{width:auto;height:38px;display:inline-flex;align-items:center;gap:4px;padding:0 14px 0 9px;border-radius:999px;background:var(--panel-2);border:1px solid #3a4766;color:var(--ink);font-size:14px;font-weight:700;margin-right:-6px}
 .icon-btn.back-btn:hover{background:#26324b;border-color:var(--muted)}.back-btn svg{width:20px;height:20px}.back-btn[hidden]{display:none}
-@media (max-width:400px){.icon-btn.back-btn{padding:0 10px 0 6px}.back-btn span{display:none}}
+@media (max-width:600px){.icon-btn.back-btn{padding:0 10px 0 6px}.back-btn span{display:none}}
 .install-btn{font-size:13px;padding:6px 12px;white-space:nowrap}
 body.standalone .install-btn,.install-btn[hidden]{display:none}
 .logo b{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;font-size:15px}
@@ -65,11 +65,15 @@ nav.main a.on{color:var(--ink);font-weight:700}
 .app-dl svg{width:16px;height:16px}
 .app-dl:hover{color:var(--ink);border-color:var(--muted)}
 @media (max-width:760px){.app-dl{padding:5px 8px}.app-dl span{display:none}}
-@media (max-width:400px){.top-in{gap:8px;padding-left:12px;padding-right:12px}.app-dl{margin-right:0}.icon-btn{width:34px}}
+@media (max-width:600px){.top-in{gap:8px;padding-left:12px;padding-right:12px}.app-dl{margin-right:0}.icon-btn{width:34px}}
 html.in-app .app-dl:not(.fb-link):not(.yt-login){display:none}
 .yt-login{color:var(--ink);border-color:#3a4766}.yt-login .s{display:none}
 @media (max-width:760px){.yt-login .s{display:inline}}
-@media (max-width:400px){.app-dl:not(.fb-link):not(.yt-login){display:none}} /* 좁은 폰: 앱 설치는 아래 바닥글 링크로 */
+@media (max-width:600px){.app-dl:not(.fb-link):not(.yt-login){display:none}} /* 좁은 폰: 앱 설치는 아래 바닥글 링크로 */
+@media (max-width:760px){.install-btn{display:none!important}} /* 폰: 크롬이 몇 초 뒤 띄우는 '앱 설치' 단추가 머리 줄을 넘치게 해 화면 전체(아래 동의 단추 포함)를 밀어냄(12-23 발견) → 설치는 바닥글 링크로 */
+@media (max-width:388px){body:not(.pfs) .play .pbox{aspect-ratio:auto;width:100%;height:200px}} /* 좁은 폰: 최소 높이 200px(YouTube 플레이어 규정)+16:9 비율이 폭을 356px 로 늘리던 것 */
+@media (max-width:340px){.app-dl.fb-link{display:none}} /* 가로 320: 의견은 바닥글 링크로 */
+@media (max-width:384px){.top-in{gap:4px;padding-left:8px;padding-right:8px}.icon-btn{width:31px}} /* 가로 360 폰(갤럭시 등): 머리 줄이 19px 넘치던 것(12-23) */
 .yt-login[hidden]{display:none}
 .yt-login.in{border-color:#2f6b4f;color:#9be3bf}
 #appfs[hidden]{display:none}
