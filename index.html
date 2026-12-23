@@ -1676,7 +1676,7 @@ const STAT = {
      정해 둔 이름(google·naver·youtube 등)으로만 센다. utm_source 가 이름 목록에 있으면 그것을, 아니면 referrer 도메인을 본다. */
   REFS: { google:'google', naver:'naver', daum:'daum', bing:'bing', duckduckgo:'duckduckgo', youtube:'youtube', instagram:'instagram',
           facebook:'facebook', threads:'threads', reddit:'reddit', geeknews:'geeknews', hada:'geeknews', github:'github', kakao:'kakao', t:'telegram',
-          x:'x', twitter:'x', share:'share', tistory:'blog', blog:'blog', cafe:'cafe', community:'community', gpters:'community', dcinside:'community', blog_m1:'blog', direct:'direct' },
+          x:'x', twitter:'x', share:'share', rec:'rec', tistory:'blog', blog:'blog', cafe:'cafe', community:'community', gpters:'community', dcinside:'community', blog_m1:'blog', direct:'direct' },
   refName() {
     try {
       const u = (new URLSearchParams(location.search).get('utm_source') || new URLSearchParams(location.search).get('src') || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
