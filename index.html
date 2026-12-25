@@ -805,7 +805,7 @@ function viewHome() {
   h += rail('이어보기', cont.slice(0, 20), { total:cont.length, resume:true, remove:true, cls:'cont', sub:'보던 곳에서 바로 이어서 재생됩니다' });  // 빅배너 바로 아래
   h += rail('오늘 새 회차', today.slice(0, 24), { total:today.length, sub:'최근 24시간 안에 새 회차가 올라온 작품', more:'#new' });  // 12-06 이용자 감소 대책 B: 매일 와야 할 이유를 맨 위에
   h += rail('인기 TOP 10', top, { rank:true, cls:'top10', sub:'최근 7일 새 회차 · YouTube 조회수 기준' });  // 이어보기 바로 아래
-  h += `<div class="fresh"><i></i>매일 AI가 자동으로 찾아 정리합니다 · ${ago(Date.parse(CAT.generatedAt))} 업데이트 · 작품 ${CAT.stats.works.toLocaleString()} · 회차 ${CAT.stats.episodes.toLocaleString()}</div>`;
+  h += `<div class="fresh"><i></i>${ago(Date.parse(CAT.generatedAt))} 업데이트 · 작품 ${CAT.stats.works.toLocaleString()} · 회차 ${CAT.stats.episodes.toLocaleString()}</div>`;
   h += rail('찜한 작품의 새 회차', news.slice(0, 20), { total:news.length, sub:'마지막으로 본 뒤 올라온 회차가 있습니다', more:'#library/news' });
   if (lastWatched && lastWatched.sim.length) h += rail(`'${lastWatched.name}'을(를) 보셨으니`, lastWatched.sim.filter(w => vis.includes(w)));
   h += recs.length ? rail('취향 저격 추천', recs.slice(0, 20), { sub:'내가 본 장르와 비슷한 작품' }) : '';
@@ -1230,6 +1230,7 @@ function viewPlay(id) {
             if (finished !== id) { finished = id; STAT.done(w.key); }
             if (sleepMode === 'end') { setSleep(''); toast('수면 타이머: 재생을 멈췄습니다.'); return; }
             if (next && U.prefs.autonext) countdown(next);
+            else if (next) showNextCard();   // 자동 재생이 꺼져 있어도(기본) 끝난 자리에 다음 회차 단추를 크게
             if (next) checkFsNext(next, true);
           }
         },
@@ -1429,6 +1430,13 @@ function initAppFs() {
   b.onclick = () => appBridge(portalFs ? 'fs:off' : 'fs:on');
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAppFs); else initAppFs();
+function showNextCard() {
+  const box = $('#next-up'); if (!box) return;
+  box.classList.add('on'); const r = box.querySelector('.ring'); if (r) r.style.display = 'none';
+  const c = $('#cancel-next'); if (c) c.style.display = 'none';
+  const g = $('#go-next'); if (g && g.lastChild) g.lastChild.textContent = '이어 보기';
+  try { box.scrollIntoView({ block:'nearest', behavior:'smooth' }); } catch (e) {}
+}
 function countdown(next) {
   const box = $('#next-up'); if (!box) return;
   box.classList.add('on'); let s = 5; const ring = $('#ring');
@@ -1507,7 +1515,7 @@ function banners() {
   let h = '';
   if (CAT.demo) h += `<div class="banner" style="margin-top:16px"><span><strong>미리보기용 예시 데이터입니다.</strong> 첫 자동 업데이트가 끝나면 실제 유튜브 작품으로 바뀝니다.</span></div>`;
   const age = Date.now() - Date.parse(CAT.generatedAt);
-  if (!CAT.demo && age > 2 * DAY) h += `<div class="banner warn" style="margin-top:16px"><span>마지막 업데이트가 ${ago(Date.parse(CAT.generatedAt))}입니다. 자동 업데이트가 멈췄는지 확인이 필요합니다.</span></div>`;
+  if (!CAT.demo && age > 2 * DAY) h += `<div class="banner warn" style="margin-top:16px"><span>작품 목록은 ${ago(Date.parse(CAT.generatedAt))}에 마지막으로 업데이트됐습니다. 그 뒤에 올라온 회차는 아직 보이지 않을 수 있습니다.</span></div>`;
   return h ? `<div>${h}</div>` : '';
 }
 function bindBanner() {}
@@ -1519,7 +1527,7 @@ function updateBell() {
 }
 function footer() {
   $('#foot').innerHTML = `${esc(CAT.site || 'Mirago')}는 YouTube에 공개된 영상을 YouTube 공식 플레이어로 보여 주는 정리 서비스입니다. 영상과 조회수의 권리는 각 채널과 YouTube에 있습니다.<br>
-    권리 확인 문구가 있는 채널만 자동으로 모으며, 권리 침해가 의심되면 작품 화면의 '신고·숨기기'로 알려 주세요. · 마지막 업데이트 ${new Date(CAT.generatedAt).toLocaleString(window.__LC || 'ko-KR')}<br>
+    권리 침해가 의심되면 작품 화면의 '신고·숨기기'로 알려 주세요. · 마지막 업데이트 ${new Date(CAT.generatedAt).toLocaleString(window.__LC || 'ko-KR')}<br>
     <a href="terms.html">이용약관</a> · <a href="privacy.html"><b>개인정보 처리방침</b></a> · <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a> · <a href="#board"><b>의견 게시판</b></a> · <a href="app.html">앱 설치</a>`;
   showAgree();
 }
@@ -1851,8 +1859,8 @@ function applyLater(later) {
     if (!got.cat || !Array.isArray(got.cat.works)) throw new Error('bad catalog');
     prepare(got.cat); later = got.later || null;
   } catch (e) {
-    $('#app').innerHTML = `<div class="empty" style="margin-top:30px"><strong>작품 목록(catalog.json)을 불러오지 못했습니다.</strong>
-      <span class="small">파일을 직접 열면 브라우저가 막습니다. 폴더에서 <code>python -m http.server 8000</code>을 실행한 뒤 <code>http://localhost:8000</code>으로 접속하거나, GitHub Pages 주소로 접속해 주세요.</span></div>`;
+    $('#app').innerHTML = `<div class="empty" style="margin-top:30px"><strong>작품 목록을 불러오지 못했습니다.</strong>
+      <span class="small">인터넷 연결을 확인하고 새로고침해 주세요.</span></div>`;
     return;
   }
   STAT.visit();
