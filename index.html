@@ -298,6 +298,12 @@ body.listen .listen-note{display:block;text-align:center}
 .search-box svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted)}
 .sk{background:linear-gradient(90deg,var(--panel) 0%,var(--panel-2) 50%,var(--panel) 100%);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:8px}
 @keyframes sk{to{background-position:-200% 0}}
+.askbar{position:fixed;left:8px;right:8px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 8px);z-index:55;background:#161c2b;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:none;box-shadow:0 4px 18px #0008}
+.askbar.on{display:block}
+.askbar .aq{font-weight:600;font-size:14px;color:var(--ink);padding-right:30px}
+.askbar .ac{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.askbar .ac button{background:#232b40;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;min-height:36px}
+.askbar .ax{position:absolute;top:4px;right:4px;width:36px;height:36px;background:transparent;border:0;color:var(--ink);font-size:18px}
 .toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + 22px);transform:translateX(-50%);background:#fff;color:#0a0e18;border-radius:10px;padding:10px 18px;z-index:60;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;font-weight:500}
 .toast.on{opacity:1}
 .page-h{padding-top:22px;display:flex;flex-direction:column;gap:14px}
@@ -433,6 +439,7 @@ footer{max-width:1400px;margin:0 auto;padding:20px 24px 40px;color:var(--muted);
   <a href="#search" data-nav="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>검색</a>
   <a href="#library" data-nav="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4 1-3 14-4-1z"/></svg>내 서재</a>
 </nav>
+<div class="askbar" id="askbar" data-ask="1" role="region" aria-label="한 가지 질문"><div class="aq">오늘 무엇을 찾다가 미라고에 들어오셨어요?</div><div class="ac"><button data-a="a1">보고 싶던 작품(제목)이 있었어요</button><button data-a="a2">유튜브 AI 드라마·영상을 구경하러</button><button data-a="a3">링크가 궁금해서 눌러 봤어요</button><button data-a="a4">다른 까닭이에요(의견 게시판에 적기)</button></div><button class="ax" data-a="close" aria-label="닫기">✕</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="i18n.js"></script>
@@ -1639,6 +1646,34 @@ $('#install').addEventListener('click', async () => {
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
+/* 이용 이유 한 줄 물음 (2026-12-26): 영상을 한 편 본 뒤 재생 화면을 떠났을 때, 또는 다시 온 기기에서 40초 뒤 한 번만. 답·닫기 어느 쪽이든 다시 묻지 않음.
+   고른 답의 합계(act/날짜 ask_*)만 +1 — 글·기기 ID 없음. 재생 화면 위에는 절대 띄우지 않음. */
+const ASK = {
+  el: null, played: false, t0: Date.now(),
+  done() { return !!(LS.get('mg_ask', null) || {}).d; } /* d=답·닫음, s=이미 띄움(본 수는 기기당 한 번) */,
+  ok() { return STAT.on() && !CAT.demo && !this.done() && !onPlayPage(); },
+  show() { if (!this.ok() || this.el.classList.contains('on')) return; this.el.classList.add('on');
+    const m = LS.get('mg_ask', null) || {}; if (!m.s) { LS.set('mg_ask', { s:1 }); STAT.act(['ask_shown']); } },
+  hide() { this.el.classList.remove('on'); },
+  tick() {
+    if (this.done()) { this.hide(); return; }
+    if (onPlayPage()) { this.played = true; this.hide(); return; }
+    const r = LS.get('mg_ret', null);
+    if (this.played || (r && r.c && Date.now() - this.t0 > 40000)) this.show();
+  },
+  answer(a) {
+    LS.set('mg_ask', { d:1, s:1 }); this.hide();
+    STAT.act([a === 'close' ? 'ask_close' : 'ask_' + a]);
+    if (a === 'a4') location.hash = '#board';
+  },
+  init() {
+    this.el = $('#askbar'); if (!this.el) return;
+    this.el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) this.answer(b.dataset.a); });
+    window.addEventListener('hashchange', () => this.tick());
+    setInterval(() => this.tick(), 3000);
+  }
+};
+ASK.init();
 window.addEventListener('hashchange', route);
 window.addEventListener('beforeunload', saveCur);
 /* 익명 이용 통계 (2026-11-16): 날짜별 합계 숫자만 Firestore(mirago-app) stats/{날짜}에 +1. 기기 ID·개인정보는 보내지 않음.
