@@ -1544,14 +1544,25 @@ function footer() {
 /* 첫 실행 동의 (2026-12-23 R1223-1965): 체크 4개 → 아래쪽 작은 카드 + 단추 하나. 누르기 전에는 영상 재생·플레이어 불러오기를 하지 않는다(YouTube API 정책 III.A).
    v3 동의자는 다시 묻지 않음. 이전 4개 문구(정리 서비스·무료·예고 없이 중단·약관 동의)는 '자세히' 펼침과 약관에 그대로 있다. */
 const AGREE_VER = 3;
+/* 첫 안내 두 문구 견주기 (M1227-02 s1): on 이 true 면 열 때마다 반반으로 a·b 를 뽑는다(기기에 저장 안 함). false 면 keep 쪽만.
+   주소에 ?ab=a|b 가 있으면 그쪽만 보이고 세지 않는다(그림·시험용). 세는 이름: ab-w1-a / ab-w1-b (gate 의 open·ok 칸). */
+const AB_FIRST = { id:'w1', on:true, keep:'a' };
+const AB_FORCE = (() => { try { const v = new URLSearchParams(location.search).get('ab'); return v === 'a' || v === 'b' ? v : ''; } catch (e) { return ''; } })();
+const AB_ARM = AB_FORCE || (AB_FIRST.on ? (Math.random() < 0.5 ? 'a' : 'b') : AB_FIRST.keep);
 let PENDING_PLAY = false;
 const agreed = () => (LS.get('fs3_agree', null) || {}).v === AGREE_VER;
+function abIntro() {
+  if (AB_ARM !== 'b') return `<p><b>YouTube에 공개된 영상을 작품·회차 순서로 정리해 보여 주는 무료 서비스</b>입니다. 이용 기록(본 곳·찜)은 <b>이 기기에만</b> 저장됩니다.</p>`;
+  const n = (CAT && !CAT.demo && Array.isArray(CAT.works)) ? CAT.works.length : 0;
+  return `<p><b>유튜브 AI 드라마·애니를 1화부터 차례로, 가입 없이 무료로</b> 볼 수 있습니다.${n > 0 ? ` 지금 ${n.toLocaleString('ko-KR')}개 작품이 있습니다.` : ''} YouTube에 공개된 영상을 정리해 보여 주며, 이용 기록은 <b>이 기기에만</b> 저장됩니다.</p>`;
+}
 function showAgree() {
   if (agreed() || document.querySelector('.agree')) return;
   const d = document.createElement('div');
   d.className = 'agree';
+  d.dataset.ab = AB_FIRST.id + '-' + AB_ARM;
   d.innerHTML = `<div class="agree-box" role="dialog" aria-modal="true" aria-labelledby="agree-h"><h2 id="agree-h">Mirago</h2>
-    <p><b>YouTube에 공개된 영상을 작품·회차 순서로 정리해 보여 주는 무료 서비스</b>입니다. 이용 기록(본 곳·찜)은 <b>이 기기에만</b> 저장됩니다.</p>
+    ${abIntro()}
     <p class="agree-links"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a> · <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a></p>
     <details class="agree-more"><summary>자세히</summary><p>Mirago가 만들거나 소유한 영상이 아니며 YouTube 공식 플레이어로 재생됩니다. 이용료·광고가 없는 개인 운영 서비스이고, 영상 재생·품질은 YouTube와 각 채널 사정에 따릅니다. 저작권 등 권리 문제가 제기되거나 YouTube 정책상 필요한 경우 웹·앱과 일부 작품이 <b>사전 공지 없이 중단·삭제</b>될 수 있습니다.</p></details>
     <button class="btn acc" id="agree-ok">동의하고 보기</button>
@@ -1768,6 +1779,7 @@ const STAT = {
     if (location.protocol !== 'https:' || CAT.demo) return;
     try {
       const tg = this.tagName(), names = [this.refName()]; if (tg) names.push(tg);
+      if (AB_FIRST.on && !AB_FORCE && (f === 'open' || f === 'ok')) names.push('ab-' + AB_FIRST.id + '-' + AB_ARM);
       names.forEach(nm => {
         if (!/^[a-z0-9_-]{2,27}$/.test(nm)) return;
         const doc = 'projects/mirago-app/databases/(default)/documents/rset/' + this.day() + '_' + nm;
