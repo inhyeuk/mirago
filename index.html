@@ -1556,13 +1556,20 @@ function abIntro() {
   const n = (CAT && !CAT.demo && Array.isArray(CAT.works)) ? CAT.works.length : 0;
   return `<p><b>유튜브 AI 드라마·애니를 1화부터 차례로, 가입 없이 무료로</b> 볼 수 있습니다.${n > 0 ? ` 지금 ${n.toLocaleString('ko-KR')}개 작품이 있습니다.` : ''} YouTube에 공개된 영상을 정리해 보여 주며, 이용 기록은 <b>이 기기에만</b> 저장됩니다.</p>`;
 }
+function recTitleLine() {   // 추천 링크(src=rec)로 온 사람에게 그 작품 이름 한 줄(작업 브랜치 준비, 공개는 ab-w1 비교 뒤)
+  try {
+    if (STAT.refName() !== 'rec') return '';
+    const m = /^#play\/([^/?]+)/.exec(location.hash || ''); const v = m && VID[decodeURIComponent(m[1])];
+    return v && v.w && v.w.name ? `<p class="agree-work"><b>${esc(v.w.name)}</b> 보러 오셨군요.</p>` : '';
+  } catch (e) { return ''; }
+}
 function showAgree() {
   if (agreed() || document.querySelector('.agree')) return;
   const d = document.createElement('div');
   d.className = 'agree';
   d.dataset.ab = AB_FIRST.id + '-' + AB_ARM;
   d.innerHTML = `<div class="agree-box" role="dialog" aria-modal="true" aria-labelledby="agree-h"><h2 id="agree-h">Mirago</h2>
-    ${abIntro()}
+    ${recTitleLine()}${abIntro()}
     <p class="agree-links"><a href="terms.html" target="_blank" rel="noopener">이용약관</a> · <a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a> · <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube 서비스 약관</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google 개인정보처리방침</a></p>
     <details class="agree-more"><summary>자세히</summary><p>Mirago가 만들거나 소유한 영상이 아니며 YouTube 공식 플레이어로 재생됩니다. 이용료·광고가 없는 개인 운영 서비스이고, 영상 재생·품질은 YouTube와 각 채널 사정에 따릅니다. 저작권 등 권리 문제가 제기되거나 YouTube 정책상 필요한 경우 웹·앱과 일부 작품이 <b>사전 공지 없이 중단·삭제</b>될 수 있습니다.</p></details>
     <button class="btn acc" id="agree-ok">동의하고 보기</button>
@@ -1570,6 +1577,12 @@ function showAgree() {
   document.body.appendChild(d);
   document.documentElement.style.overflow = 'hidden';
   STAT.gate('open');
+  { // 동의 창이 뜬 뒤 처음 만지거나 움직였을 때 한 번(메모리 깃발만, 기기 저장 없음) — 사람/자동 접속 구분용 합계
+    let touched = false;
+    const evs = ['pointerdown','touchstart','scroll','keydown'];
+    const onT = () => { if (touched) return; touched = true; evs.forEach(ev => window.removeEventListener(ev, onT, true)); STAT.gate('touch'); };
+    evs.forEach(ev => window.addEventListener(ev, onT, { capture:true, passive:true }));
+  }
   d.querySelector('#agree-ok').onclick = () => {
     LS.set('fs3_agree', { v: AGREE_VER, at: Date.now(), items: ['svc', 'free', 'stop', 'terms'] });
     STAT.gate('ok');
@@ -1779,7 +1792,7 @@ const STAT = {
     if (location.protocol !== 'https:' || CAT.demo) return;
     try {
       const tg = this.tagName(), names = [this.refName()]; if (tg) names.push(tg);
-      if (AB_FIRST.on && !AB_FORCE && (f === 'open' || f === 'ok')) names.push('ab-' + AB_FIRST.id + '-' + AB_ARM);
+      if (AB_FIRST.on && !AB_FORCE && (f === 'open' || f === 'ok' || f === 'touch')) names.push('ab-' + AB_FIRST.id + '-' + AB_ARM);
       names.forEach(nm => {
         if (!/^[a-z0-9_-]{2,27}$/.test(nm)) return;
         const doc = 'projects/mirago-app/databases/(default)/documents/rset/' + this.day() + '_' + nm;
